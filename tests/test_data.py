@@ -215,3 +215,13 @@ def test_day_trips_skip_points_without_position(month_dir):
     con = files.connect(files.month_files(month_dir.parent, "202509"))
     trip = data.day_trips(con, every=1)["trips"][0]
     assert len(trip["p"]) == len(trip["t"]) == 5
+
+
+def test_day_trips_drop_longitude_jumps(month_dir):
+    import gzip
+    from adrr_explorer import files
+    path = next(month_dir.glob("Flight_Points_Actual_*"))
+    with gzip.open(path, "at") as f:
+        f.write('"1","5","01-09-2025 13:00:00","350","35.5","139.8"\n')  # jumps to Tokyo
+    con = files.connect(files.month_files(month_dir.parent, "202509"))
+    assert data.day_trips(con, every=1)["trips"] == []

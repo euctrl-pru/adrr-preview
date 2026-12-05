@@ -486,6 +486,10 @@ def day_trips(con: duckdb.DuckDBPyConnection, every: int = 6) -> dict:
     index = {s: i for i, s in enumerate(SEGMENTS)}
     trips = [{"p": [[float(x), float(y)] for x, y in path], "t": [int(v) for v in ts],
               "s": index.get(seg, len(SEGMENTS) - 1)} for _, seg, path, ts in rows]
+    # A jump of more than 30° of longitude between two points is a bad position
+    # (or the antimeridian): it would draw a line across the whole map.
+    trips = [t for t in trips
+             if all(abs(a[0] - b[0]) <= 30 for a, b in zip(t["p"], t["p"][1:]))]
     return {"day": str(day), "flights": int(flights), "every": int(every),
             "segments": SEGMENTS, "trips": trips}
 

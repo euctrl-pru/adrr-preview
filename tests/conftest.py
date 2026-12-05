@@ -142,6 +142,7 @@ def built_cache(month_dir, tmp_path, monkeypatch):
     root = tmp_path / "cache"
     build.build(month_dir.parent, M, root)
     monkeypatch.setattr(config, "CACHE_DIR", root)
+    monkeypatch.setattr(config, "STATIC_DIR", tmp_path / "static")
     import streamlit as st
     st.cache_data.clear()
     return root

@@ -59,3 +59,18 @@ def test_reference_renders(built_cache):
     assert not at.exception
     assert len(at.get("plotly_chart")) >= 2
     assert any("2509" in w.value or "AIRAC" in w.value for w in at.warning)
+
+
+def test_presenter_mode_hides_queries(built_cache):
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(str(ROOT / "tests" / "step_app.py"), default_timeout=30)
+    at.query_params["step"] = "flights"
+    at.session_state["present"] = True
+    at.run()
+    assert not at.exception
+    assert not [e for e in at.expander if "query" in e.label]
+
+
+def test_queries_shown_by_default(built_cache):
+    at = run_step("flights")
+    assert [e for e in at.expander if "query" in e.label]

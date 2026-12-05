@@ -1,0 +1,30 @@
+from adrr_explorer import hero
+
+TRIPS = {"day": "2025-09-05", "flights": 33815, "every": 6,
+         "segments": ["Mainline", "Lowcost"],
+         "trips": [{"p": [[4.7, 52.3], [2.5, 49.0]], "t": [3600, 7200], "s": 0}]}
+
+
+def test_hero_html_embeds_trips_and_layer():
+    html = hero.html(TRIPS)
+    assert "TripsLayer" in html and '"t": [3600, 7200]' in html
+    assert "Friday 5 September 2025" in html and "33,815" in html
+
+
+def test_hero_html_cannot_close_its_script():
+    evil = dict(TRIPS, segments=["</script><b>x</b>", "Lowcost"])
+    html = hero.html(evil)
+    assert "</script><b>" not in html
+
+
+def test_hero_colours_follow_segments():
+    html = hero.html(TRIPS)
+    assert "[61, 111, 217]" in html  # Mainline #3d6fd9
+
+
+def test_hero_page_written_once_per_content(tmp_path):
+    url = hero.publish(TRIPS, tmp_path)
+    assert url.startswith("/app/static/hero-") and url.endswith(".html")
+    page = tmp_path / url.rsplit("/", 1)[1]
+    assert "TripsLayer" in page.read_text()
+    assert hero.publish(TRIPS, tmp_path) == url and len(list(tmp_path.iterdir())) == 1

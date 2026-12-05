@@ -1,0 +1,148 @@
+"""The opening animation: one day of flights over Europe, replayed in the browser.
+
+A self-contained page for `st.components.v1.html`: deck.gl's TripsLayer on a
+dark MapLibre basemap, a UTC clock, and a running count of flights in the air.
+Needs internet for the libraries and the basemap tiles.
+"""
+
+import datetime as dt
+import hashlib
+import json
+from pathlib import Path
+
+from adrr_explorer import style
+
+_DECK = "https://unpkg.com/deck.gl@9.1.14/dist.min.js"
+_MAPLIBRE = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl"
+_BASEMAP = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json"
+
+
+def _rgb(hex_colour: str):
+    h = hex_colour.lstrip("#")
+    return [int(h[i:i + 2], 16) for i in (0, 2, 4)]
+
+
+def html(trips: dict, start_hour: int = 4) -> str:
+    """The replay page for *trips* (see `data.day_trips`)."""
+    day = dt.date.fromisoformat(trips["day"])
+    colours = [_rgb(style.SEGMENT_COLOUR.get(s, style.NEUTRAL)) for s in trips["segments"]]
+    payload = json.dumps({"trips": trips["trips"], "colours": colours,
+                          "segments": trips["segments"], "every": trips["every"]})
+    payload = payload.replace("</", "<\\/")
+    legend = "".join(
+        f"<span><i class='dot' style='background:rgb({r},{g},{b})'></i>{_esc(s)}</span>"
+        for s, (r, g, b) in zip(trips["segments"], colours))
+    return f"""<!doctype html>
+<html><head><meta charset="utf-8">
+<script src="{_DECK}"></script>
+<script src="{_MAPLIBRE}.js"></script>
+<link href="{_MAPLIBRE}.css" rel="stylesheet">
+<style>
+  html, body {{ margin: 0; height: 100%; background: #0b0d1a; overflow: hidden;
+               font-family: Inter, system-ui, sans-serif; }}
+  #map {{ position: absolute; inset: 0; }}
+  .hud {{ position: absolute; left: 24px; top: 18px; color: #fff; pointer-events: none; }}
+  .kicker {{ font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
+             color: #a5b4fc; font-weight: 700; }}
+  .clock {{ font-size: 64px; font-weight: 700; line-height: 1.05;
+            font-variant-numeric: tabular-nums; }}
+  .clock small {{ font-size: 18px; font-weight: 600; opacity: .7; margin-left: 6px; }}
+  .sub {{ opacity: .75; font-size: 14px; margin-top: 4px; }}
+  .count {{ position: absolute; right: 24px; top: 18px; text-align: right; color: #fff;
+            pointer-events: none; }}
+  .count .n {{ font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums;
+               line-height: 1.05; }}
+  .count .l {{ font-size: 13px; opacity: .75; }}
+  .legend {{ position: absolute; left: 24px; bottom: 16px; display: flex; flex-wrap: wrap;
+             gap: 12px; color: #e5e7eb; font-size: 12px; pointer-events: none; }}
+  .dot {{ display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+          margin-right: 5px; }}
+  .ctl {{ position: absolute; right: 24px; bottom: 14px; display: flex; gap: 6px; }}
+  .ctl button {{ background: rgba(255,255,255,.12); color: #fff; font: inherit; font-size: 13px;
+                 border: 1px solid rgba(255,255,255,.25); border-radius: 8px;
+                 padding: 4px 10px; cursor: pointer; }}
+  .ctl button.on {{ background: {style.ACCENT}; border-color: {style.ACCENT}; }}
+</style></head>
+<body>
+<div id="map"></div>
+<div class="hud">
+  <div class="kicker">A day over Europe · {day:%A} {day.day} {day:%B %Y}</div>
+  <div class="clock"><span id="clock">04:00</span><small>UTC</small></div>
+  <div class="sub">{trips['flights']:,} flights that day · one in {trips['every']} drawn, from Flight Points Actual</div>
+</div>
+<div class="count"><div class="n" id="air">0</div><div class="l">flights in the air (estimate)</div></div>
+<div class="legend">{legend}</div>
+<div class="ctl">
+  <button id="play">Pause</button>
+  <button data-speed="1" class="on">1×</button>
+  <button data-speed="3">3×</button>
+</div>
+<script>
+const DATA = {payload};
+const DAY = 86400, TRAIL = 2700, BASE = DAY / 75;   // 1×: the day in 75 seconds
+let time = {start_hour} * 3600, speed = 1, playing = true, last = performance.now();
+const starts = DATA.trips.map(d => d.t[0]), ends = DATA.trips.map(d => d.t[d.t.length - 1]);
+
+const map = new maplibregl.Map({{
+  container: 'map', style: '{_BASEMAP}', center: [13, 47.5], zoom: 3.6,
+  pitch: 30, bearing: 0, attributionControl: {{compact: true}}
+}});
+const deckgl = new deck.MapboxOverlay({{interleaved: false, layers: []}});
+map.addControl(deckgl);
+
+function layer() {{
+  return new deck.TripsLayer({{
+    id: 'trips', data: DATA.trips, getPath: d => d.p, getTimestamps: d => d.t,
+    getColor: d => DATA.colours[d.s], opacity: 0.9, widthMinPixels: 2,
+    capRounded: true, jointRounded: true, fadeTrail: true,
+    trailLength: TRAIL, currentTime: time
+  }});
+}}
+
+function frame(now) {{
+  const dt = (now - last) / 1000; last = now;
+  if (playing) time = (time + dt * BASE * speed) % DAY;
+  deckgl.setProps({{layers: [layer()]}});
+  const h = Math.floor(time / 3600), m = Math.floor(time % 3600 / 60);
+  document.getElementById('clock').textContent =
+    String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+  let n = 0;
+  for (let i = 0; i < starts.length; i++) if (starts[i] <= time && time <= ends[i]) n++;
+  document.getElementById('air').textContent = (n * DATA.every).toLocaleString('en');
+  requestAnimationFrame(frame);
+}}
+requestAnimationFrame(frame);
+
+document.getElementById('play').onclick = e => {{
+  playing = !playing; e.target.textContent = playing ? 'Pause' : 'Play';
+}};
+document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => {{
+  speed = +b.dataset.speed;
+  document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b));
+}});
+</script>
+</body></html>"""
+
+
+def _esc(text: str) -> str:
+    return (str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
+
+
+def publish(trips: dict, static_dir: Path) -> str:
+    """Write the replay page into Streamlit's static folder; return its URL.
+
+    Served as a real page, not inline: inside Streamlit's inline component frame
+    the basemap does not draw. The name carries a hash of the page, so a new
+    cache or a code change gives a new URL and the browser never shows a stale one.
+    """
+    page = html(trips)
+    name = f"hero-{hashlib.sha1(page.encode()).hexdigest()[:12]}.html"
+    static_dir.mkdir(parents=True, exist_ok=True)
+    target = static_dir / name
+    if not target.exists():
+        for old in static_dir.glob("hero-*.html"):
+            old.unlink()
+        tmp = target.with_suffix(".part")
+        tmp.write_text(page)
+        tmp.replace(target)
+    return f"/app/static/{name}"

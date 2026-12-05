@@ -25,11 +25,12 @@ def _ramp(t):
     return (_RAMP[i] * (1 - f) + _RAMP[i + 1] * f).astype(int)
 
 
-def traffic_3d(frame, height_km: float = 300) -> pdk.Deck:
-    """H3 cells raised by their number of points (square-root scale)."""
+def traffic_3d(frame, height_km: float = 220) -> pdk.Deck:
+    """H3 cells raised by their number of points (linear, so the busiest airways
+    stand out like a skyline) and lit on a log scale (so quiet airspace still shows)."""
     f = frame[["cell", "points"]].copy()
-    root = np.sqrt(f["points"].to_numpy(dtype=float))
-    f["elevation"] = root / root.max() * height_km * 1000
+    pts = f["points"].to_numpy(dtype=float)
+    f["elevation"] = pts / pts.max() * height_km * 1000
     top = np.log10(f["points"].max())
     rgb = _ramp(np.log10(f["points"]) / top if top > 0 else np.ones(len(f)))
     f["r"], f["g"], f["b"] = rgb[:, 0], rgb[:, 1], rgb[:, 2]
@@ -39,7 +40,7 @@ def traffic_3d(frame, height_km: float = 300) -> pdk.Deck:
         "H3HexagonLayer", f, id="traffic", get_hexagon="cell", extruded=True,
         get_elevation="elevation", get_fill_color="[r, g, b, 235]", coverage=0.92,
         pickable=True, auto_highlight=True, material=True)
-    view = pdk.ViewState(latitude=47.5, longitude=12, zoom=3.7, pitch=52, bearing=-12)
+    view = pdk.ViewState(latitude=46, longitude=14, zoom=3.3, pitch=50, bearing=-10)
     return pdk.Deck(layers=[layer], initial_view_state=view, map_provider="carto",
                     map_style=_DARK, tooltip={"html": "<b>{label}</b> points above FL100"})
 

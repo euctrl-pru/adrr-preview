@@ -77,6 +77,10 @@ def header(key: str, lead: str) -> None:
         st.caption("Month", help="Every chart on this page is computed from this "
                                  "month's files.")
         st.markdown(f"**{month_label()}**")
+        st.session_state["present"] = st.toggle(
+            "Presenter mode", value=presenting(), key=f"present_{key}",
+            help="Hides the queries under the charts, for presenting. "
+                 "Also on with ?present in the address.")
     st.markdown(f"<p class='ex-lead'>{lead}</p>", unsafe_allow_html=True)
 
 
@@ -110,8 +114,15 @@ def chart(fig, result: Optional[data.Result], key: str, note: Optional[str] = No
         query(result)
 
 
+def presenting() -> bool:
+    """Whether presenter mode is on: queries are hidden."""
+    return bool(st.session_state.get("present", "present" in st.query_params))
+
+
 def query(result: data.Result, label: str = "Show the query") -> None:
-    """The SQL behind an answer."""
+    """The SQL behind an answer; hidden in presenter mode."""
+    if presenting():
+        return
     with st.expander(label):
         st.code(result.sql, language="sql")
         st.caption("DuckDB SQL over views of the month's CSV files, with the "

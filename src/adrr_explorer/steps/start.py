@@ -2,8 +2,9 @@
 
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 
-from adrr_explorer import charts, columns, ui
+from adrr_explorer import charts, columns, config, hero, ui
 
 _FAMILIES = [
     ("Flights", "flights",
@@ -28,6 +29,8 @@ def render() -> None:
         "flights in the European network: what was planned and what was flown. "
         "Each month is ten files, joined by one key. This tour shows what is in "
         "each and what you can do with it.")
+
+    components.iframe(hero.publish(ui.ask_json("day_trips"), config.STATIC_DIR), height=580)
 
     st.subheader("Four families of files")
     for col, (title, keys, text) in zip(st.columns(4), _FAMILIES):
