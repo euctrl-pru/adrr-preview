@@ -130,3 +130,63 @@ def test_build_saves_geojson(month_dir, tmp_path):
 
 def test_sample_fir_is_european(con):
     assert "AGGGFIR" not in set(data.ANSWERS["sample_fir"](con).frame.airspace_id)
+
+
+def _haversine(a, b):
+    import math
+    (lat1, lon1), (lat2, lon2) = a, b
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    h = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lon2 - lon1) / 2) ** 2
+    return 2 * 3440.065 * math.asin(math.sqrt(h))
+
+
+def test_path_length_shares_use_unrounded_ratio(con):
+    from conftest import points
+    import collections
+    tracks = collections.defaultdict(lambda: collections.defaultdict(list))
+    for kind in ("Filed", "Actual"):
+        for fid, _, _, _, lat, lon in points(kind):
+            tracks[fid][kind].append((lat, lon))
+    ratios = []
+    for fid, t in tracks.items():
+        length = {k: sum(_haversine(a, b) for a, b in zip(v, v[1:])) for k, v in t.items()}
+        ratios.append(length["Actual"] / length["Filed"] - 1)
+    r = data.ANSWERS["path_length_shares"](con).frame.iloc[0]
+    assert abs(r.shorter - sum(x < 0 for x in ratios) / 3) < 1e-9
+    assert abs(r.within_1pct - sum(abs(x) <= 0.01 for x in ratios) / 3) < 1e-9
+
+
+def test_zzz_segments(con):
+    f = data.ANSWERS["zzz_segments"](con).frame
+    assert f.market_segment.tolist() == ["Other Types"] and f.flights.tolist() == [1]
+
+
+def _layered(month_dir):
+    """Add an airspace with two vertical layers, each numbered from 1."""
+    import gzip
+    path = month_dir / "FIR_2509.csv.gz"
+    text = gzip.open(path, "rt").read()
+    sq = [(46.0, 10.0), (48.0, 10.0), (48.0, 14.0), (46.0, 14.0)]
+    big = [(45.0, 9.0), (49.0, 9.0), (49.0, 15.0), (47.0, 16.0), (45.0, 15.0)]
+    for lo, hi, ring in ((0, 195, sq), (195, 999, big)):
+        for seq, (lat, lon) in enumerate(ring, start=1):
+            text += f'"LOVVFIR","{lo}","{hi}","{seq}","{lat}","{lon}"\n'
+    with gzip.open(path, "wt") as f:
+        f.write(text)
+    from adrr_explorer import files
+    return files.connect(files.month_files(month_dir.parent, "202509"))
+
+
+def test_geojson_layered_airspace_keeps_one_clean_ring(month_dir):
+    con = _layered(month_dir)
+    feats = [f for f in data.fir_geojson(con)["features"] if f["properties"]["airspace_id"] == "LOVVFIR"]
+    assert len(feats) == 1
+    ring = feats[0]["geometry"]["coordinates"][0]
+    assert len(ring) == 6  # the 5-vertex layer, closed
+    assert feats[0]["properties"]["min_fl"] == 0 and feats[0]["properties"]["max_fl"] == 999
+
+
+def test_fir_list_counts_layers(month_dir):
+    con = _layered(month_dir)
+    r = data.ANSWERS["fir_list"](con).frame.set_index("airspace_id").loc["LOVVFIR"]
+    assert r.layers == 2 and r.min_fl == 0 and r.max_fl == 999

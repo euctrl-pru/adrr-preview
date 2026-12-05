@@ -1,6 +1,6 @@
 {
  "month": "202509",
- "built_at": "2026-12-05T18:33:44+00:00",
+ "built_at": "2026-12-05T18:37:22+00:00",
  "fir_cycle": "2509",
  "route_cycle": "2509",
  "files": {
@@ -80,6 +80,10 @@
    "file": "null_counts.parquet",
    "sql": "SELECT 'requested_fl' AS \"column\", count(*) FILTER (WHERE requested_fl IS NULL) AS nulls FROM flights\nUNION ALL\nSELECT 'ac_registration', count(*) FILTER (WHERE ac_registration IS NULL) FROM flights\nUNION ALL\nSELECT 'adep_lat', count(*) FILTER (WHERE adep_lat IS NULL) FROM flights\nUNION ALL\nSELECT 'zzz_operator', count(*) FILTER (WHERE ac_operator = 'ZZZ') FROM flights\nUNION ALL\nSELECT 'zzzz_aerodrome', count(*) FILTER (WHERE adep = 'ZZZZ' OR ades = 'ZZZZ') FROM flights"
   },
+  "zzz_segments": {
+   "file": "zzz_segments.parquet",
+   "sql": "SELECT market_segment, count(*) AS flights\nFROM flights\nWHERE ac_operator = 'ZZZ'\nGROUP BY market_segment\nORDER BY flights DESC"
+  },
   "dataset_sizes": {
    "file": "dataset_sizes.parquet",
    "sql": "SELECT 'flights' AS dataset, count(*) AS rows, count(DISTINCT ectrl_id) AS flights FROM flights\nUNION ALL\nSELECT 'points_filed' AS dataset, count(*) AS rows, count(DISTINCT ectrl_id) AS flights FROM points_filed\nUNION ALL\nSELECT 'points_actual' AS dataset, count(*) AS rows, count(DISTINCT ectrl_id) AS flights FROM points_actual\nUNION ALL\nSELECT 'firs_filed' AS dataset, count(*) AS rows, count(DISTINCT ectrl_id) AS flights FROM firs_filed\nUNION ALL\nSELECT 'firs_actual' AS dataset, count(*) AS rows, count(DISTINCT ectrl_id) AS flights FROM firs_actual\nUNION ALL\nSELECT 'auas_filed' AS dataset, count(*) AS rows, count(DISTINCT ectrl_id) AS flights FROM auas_filed\nUNION ALL\nSELECT 'auas_actual' AS dataset, count(*) AS rows, count(DISTINCT ectrl_id) AS flights FROM auas_actual\nUNION ALL\nSELECT 'fir' AS dataset, count(*) AS rows, NULL AS flights FROM fir\nUNION ALL\nSELECT 'route' AS dataset, count(*) AS rows, NULL AS flights FROM route\nUNION ALL\nSELECT 'airac' AS dataset, count(*) AS rows, NULL AS flights FROM airac"
@@ -102,11 +106,15 @@
   },
   "traffic_h3": {
    "file": "traffic_h3.parquet",
-   "sql": "-- needs DuckDB's community h3 extension: INSTALL h3 FROM community; LOAD h3;\nWITH cells AS (\n  SELECT h3_latlng_to_cell(lat, lon, 4) AS h3, count(*) AS points\n  FROM points_actual\n  WHERE fl >= 100 AND lat BETWEEN 25 AND 72 AND lon BETWEEN -30 AND 45\n  GROUP BY h3\n)\nSELECT h3_h3_to_string(h3) AS cell, points, h3_cell_to_boundary_wkt(h3) AS boundary\nFROM cells\nORDER BY points DESC"
+   "sql": "-- needs DuckDB's community h3 extension: INSTALL h3 FROM community; LOAD h3;\nWITH cells AS (\n  SELECT h3_latlng_to_cell(lat, lon, 5) AS h3, count(*) AS points\n  FROM points_actual\n  WHERE fl >= 100 AND lat BETWEEN 25 AND 72 AND lon BETWEEN -30 AND 45\n  GROUP BY h3\n)\nSELECT h3_h3_to_string(h3) AS cell, points, h3_cell_to_boundary_wkt(h3) AS boundary\nFROM cells\nORDER BY points DESC"
   },
   "path_length_diff": {
    "file": "path_length_diff.parquet",
-   "sql": "WITH legs AS (\n  SELECT 'filed' AS kind, ectrl_id, lat, lon,\n         lag(lat) OVER w AS prev_lat, lag(lon) OVER w AS prev_lon\n  FROM points_filed WINDOW w AS (PARTITION BY ectrl_id ORDER BY seq)\n  UNION ALL\n  SELECT 'actual', ectrl_id, lat, lon,\n         lag(lat) OVER w, lag(lon) OVER w\n  FROM points_actual WINDOW w AS (PARTITION BY ectrl_id ORDER BY seq)\n), lengths AS (\n  SELECT ectrl_id,\n         sum(nm) FILTER (WHERE kind = 'filed') AS filed_nm,\n         sum(nm) FILTER (WHERE kind = 'actual') AS actual_nm\n  FROM (SELECT kind, ectrl_id, 2 * 3440.065 * asin(sqrt(pow(sin(radians(lat - prev_lat) / 2), 2) + cos(radians(prev_lat)) * cos(radians(lat)) * pow(sin(radians(lon - prev_lon) / 2), 2))) AS nm\n        FROM legs WHERE prev_lat IS NOT NULL)\n  GROUP BY ectrl_id\n)\nSELECT CAST(round(least(greatest(100 * (actual_nm / filed_nm - 1), -10), 20)) AS INTEGER) AS pct,\n       count(*) AS flights\nFROM lengths\nWHERE filed_nm > 0 AND actual_nm > 0\nGROUP BY pct\nORDER BY pct"
+   "sql": "WITH legs AS (\n  SELECT 'filed' AS kind, ectrl_id, lat, lon,\n         lag(lat) OVER w AS prev_lat, lag(lon) OVER w AS prev_lon\n  FROM points_filed WINDOW w AS (PARTITION BY ectrl_id ORDER BY seq)\n  UNION ALL\n  SELECT 'actual', ectrl_id, lat, lon,\n         lag(lat) OVER w, lag(lon) OVER w\n  FROM points_actual WINDOW w AS (PARTITION BY ectrl_id ORDER BY seq)\n), lengths AS (\n  SELECT ectrl_id,\n         sum(nm) FILTER (WHERE kind = 'filed') AS filed_nm,\n         sum(nm) FILTER (WHERE kind = 'actual') AS actual_nm\n  FROM (SELECT kind, ectrl_id, 2 * 3440.065 * asin(sqrt(pow(sin(radians(lat - prev_lat) / 2), 2) + cos(radians(prev_lat)) * cos(radians(lat)) * pow(sin(radians(lon - prev_lon) / 2), 2))) AS nm\n        FROM legs WHERE prev_lat IS NOT NULL)\n  GROUP BY ectrl_id\n), ratio AS (\n  SELECT ectrl_id, 100 * (actual_nm / filed_nm - 1) AS pct\n  FROM lengths WHERE filed_nm > 0 AND actual_nm > 0\n)\nSELECT CAST(round(least(greatest(pct, -10), 20)) AS INTEGER) AS pct, count(*) AS flights\nFROM ratio\nGROUP BY 1\nORDER BY 1"
+  },
+  "path_length_shares": {
+   "file": "path_length_shares.parquet",
+   "sql": "WITH legs AS (\n  SELECT 'filed' AS kind, ectrl_id, lat, lon,\n         lag(lat) OVER w AS prev_lat, lag(lon) OVER w AS prev_lon\n  FROM points_filed WINDOW w AS (PARTITION BY ectrl_id ORDER BY seq)\n  UNION ALL\n  SELECT 'actual', ectrl_id, lat, lon,\n         lag(lat) OVER w, lag(lon) OVER w\n  FROM points_actual WINDOW w AS (PARTITION BY ectrl_id ORDER BY seq)\n), lengths AS (\n  SELECT ectrl_id,\n         sum(nm) FILTER (WHERE kind = 'filed') AS filed_nm,\n         sum(nm) FILTER (WHERE kind = 'actual') AS actual_nm\n  FROM (SELECT kind, ectrl_id, 2 * 3440.065 * asin(sqrt(pow(sin(radians(lat - prev_lat) / 2), 2) + cos(radians(prev_lat)) * cos(radians(lat)) * pow(sin(radians(lon - prev_lon) / 2), 2))) AS nm\n        FROM legs WHERE prev_lat IS NOT NULL)\n  GROUP BY ectrl_id\n), ratio AS (\n  SELECT ectrl_id, 100 * (actual_nm / filed_nm - 1) AS pct\n  FROM lengths WHERE filed_nm > 0 AND actual_nm > 0\n)\nSELECT avg(CAST(abs(pct) <= 1 AS DOUBLE)) AS within_1pct,\n       avg(CAST(pct < 0 AS DOUBLE)) AS shorter,\n       median(pct) AS median_pct\nFROM ratio"
   },
   "fir_traffic": {
    "file": "fir_traffic.parquet",
@@ -134,7 +142,7 @@
   },
   "fir_list": {
    "file": "fir_list.parquet",
-   "sql": "SELECT airspace_id,\n       CASE WHEN airspace_id LIKE '%FIR' THEN 'FIR'\n            WHEN airspace_id LIKE '%UIR' THEN 'UIR' ELSE 'other' END AS kind,\n       any_value(min_fl) AS min_fl, any_value(max_fl) AS max_fl, count(*) AS vertices\nFROM fir\nGROUP BY airspace_id\nORDER BY airspace_id"
+   "sql": "SELECT airspace_id,\n       CASE WHEN airspace_id LIKE '%FIR' THEN 'FIR'\n            WHEN airspace_id LIKE '%UIR' THEN 'UIR' ELSE 'other' END AS kind,\n       min(min_fl) AS min_fl, max(max_fl) AS max_fl,\n       count(DISTINCT (min_fl, max_fl)) AS layers, count(*) AS vertices\nFROM fir\nGROUP BY airspace_id\nORDER BY airspace_id"
   },
   "sample_fir": {
    "file": "sample_fir.parquet",

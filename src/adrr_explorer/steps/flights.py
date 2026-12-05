@@ -4,6 +4,20 @@ import streamlit as st
 
 from adrr_explorer import charts, ui
 
+_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+
+def quietest_day(heat) -> str:
+    """The weekday with the fewest departures (0 = Monday)."""
+    return _DAYS[int(heat.groupby("weekday")["flights"].sum().idxmin())]
+
+
+def busy_hours(heat) -> tuple:
+    """First and last UTC hour with at least a quarter of the peak hour's departures."""
+    by_hour = heat.groupby("hour")["flights"].sum()
+    busy = by_hour[by_hour >= by_hour.max() / 4].index
+    return int(busy.min()), int(busy.max())
+
 
 def render() -> None:
     ui.header(
@@ -42,11 +56,13 @@ def render() -> None:
 
     ui.question("When do flights leave the gate?")
     heat = ui.ask("departure_heat")
+    first, last = busy_hours(heat.frame)
     ui.chart(charts.heat(heat.frame, "hour", "weekday", "flights", "flights",
                          y_labels=charts.WEEKDAYS),
              heat, "departure_heat",
              "Flights by actual off-block hour (UTC) and weekday, whole month. "
-             "Departures run from about 04 to 20 UTC; weekends are lighter.")
+             f"Most departures fall between {first:02d} and {last:02d} UTC; "
+             f"{quietest_day(heat.frame)} is the quietest day.")
 
     ui.question("How late do flights leave and arrive?")
     hist = ui.ask("offblock_delay_hist")

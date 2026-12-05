@@ -10,8 +10,8 @@ can work out from them. Styled after [opdi-explorer](https://github.com/euctrl-p
 uv run streamlit run streamlit_app.py
 ```
 
-The app reads only `cache/`, which is committed: aggregates and samples of at
-most 200 rows from one month (September 2025). No raw ADRR files are in this
+The app reads only `cache/`, which is committed: aggregates and small samples (about 200 rows)
+from one month (September 2025). No raw ADRR files are in this
 repository.
 
 ## The tour

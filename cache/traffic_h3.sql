@@ -1,6 +1,6 @@
 -- needs DuckDB's community h3 extension: INSTALL h3 FROM community; LOAD h3;
 WITH cells AS (
-  SELECT h3_latlng_to_cell(lat, lon, 4) AS h3, count(*) AS points
+  SELECT h3_latlng_to_cell(lat, lon, 5) AS h3, count(*) AS points
   FROM points_actual
   WHERE fl >= 100 AND lat BETWEEN 25 AND 72 AND lon BETWEEN -30 AND 45
   GROUP BY h3

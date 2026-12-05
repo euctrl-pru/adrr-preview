@@ -23,19 +23,18 @@ def render() -> None:
     fid = int(f["ectrl_id"])
     pts = ui.ask(f"flight/{fid}/points")
     points = pts.frame
-    kinds = set(points["kind"])
     st.plotly_chart(charts.flight_map(points), key="flight_map")
     st.plotly_chart(charts.vertical_profile(points), key="vertical_profile")
     filed, actual = points[points.kind == "filed"], points[points.kind == "actual"]
-    if kinds == {"filed", "actual"}:
+    note = ui.missing_half(points, "profile")
+    if note:
+        st.caption(note)
+    else:
         shift = (actual.time_over.max() - filed.time_over.max()).total_seconds() / 60
         st.caption(f"{len(filed)} filed and {len(actual)} flown points. The flight "
                    f"reached its last point {abs(shift):.0f} minutes "
                    f"{'later' if shift >= 0 else 'earlier'} than planned. "
                    "Grey: filed. Indigo: flown.")
-    else:
-        missing = "filed" if "filed" not in kinds else "flown"
-        st.caption(f"No {missing} profile for this flight.")
     ui.query(pts, "Show the query for this flight")
 
     st.subheader("Look at the tables")
@@ -52,7 +51,7 @@ def render() -> None:
     dens = ui.ask("traffic_h3")
     st.markdown(f"Every flown point above FL100 in the month: "
                 f"**{ui.number(dens.frame['points'].sum())} points**, counted in "
-                f"**{ui.number(len(dens.frame))} H3 hexagons** of about 1,770 km² each.")
+                f"**{ui.number(len(dens.frame))} H3 hexagons** of about 250 km² each.")
     ui.chart(charts.h3_map(dens.frame), dens, "density",
              "H3 is Uber's hexagonal grid: every cell has the same shape and nearly "
              "the same area, so counts compare fairly across the map. Shaded on a log "
@@ -62,14 +61,15 @@ def render() -> None:
     ui.question("Do flights fly the path they filed?")
     diff = ui.ask("path_length_diff")
     d = diff.frame
-    total = d["flights"].sum()
-    shorter = d.loc[d["pct"] < 0, "flights"].sum() / total
-    within = d.loc[d["pct"].between(-1, 1), "flights"].sum() / total
+    shares = ui.ask("path_length_shares")
+    r = shares.frame.iloc[0]
     st.markdown(f"The flown path against the filed one, as a length: "
-                f"**{within:.0%}** of flights are within 1%, and **{shorter:.0%}** fly "
-                "a shorter path than planned (directs given by ATC).")
+                f"**{r['within_1pct']:.0%}** of flights are within 1%, and "
+                f"**{r['shorter']:.0%}** fly a shorter path than planned (directs "
+                "given by ATC, for one).")
     ui.chart(charts.histogram(d, "pct", "flights", "flights",
                               "flown path length vs filed, % (clamped at -10 and 20)"),
              diff, "path_diff",
              "Each path's length is the sum of the great-circle legs between its points.")
+    ui.query(shares, "Show the query for the shares")
     ui.back_next("trajectories")

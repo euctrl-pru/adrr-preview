@@ -75,3 +75,19 @@ def test_heat_follows_given_row_order():
     f = pd.DataFrame(dict(hour=[0, 0], fir_id=["AAAA", "ZZZZ"], flights=[1, 9]))
     fig = charts.heat(f, "hour", "fir_id", "flights", "entries", y_order=["ZZZZ", "AAAA"])
     assert list(fig.data[0].y) == ["ZZZZ", "AAAA"]
+
+
+def test_missing_half_note():
+    from adrr_explorer import ui
+    both = pd.DataFrame(dict(kind=["filed", "actual"]))
+    assert ui.missing_half(both, "crossings") is None
+    assert ui.missing_half(both[both.kind == "actual"], "crossings") == "No filed crossings for this flight: only the flown ones are drawn."
+    assert ui.missing_half(both.iloc[0:0], "crossings") == "No crossings for this flight in either file."
+
+
+def test_weekday_facts():
+    from adrr_explorer.steps import flights
+    f = pd.DataFrame([dict(weekday=d, hour=h, flights=(1 if h < 4 or h > 20 else 10) * (5 if d == 5 else 9))
+                      for d in range(7) for h in range(24)])
+    assert flights.quietest_day(f) == "Saturday"
+    assert flights.busy_hours(f) == (4, 20)

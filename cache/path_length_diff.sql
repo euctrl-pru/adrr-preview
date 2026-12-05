@@ -13,10 +13,11 @@ WITH legs AS (
   FROM (SELECT kind, ectrl_id, 2 * 3440.065 * asin(sqrt(pow(sin(radians(lat - prev_lat) / 2), 2) + cos(radians(prev_lat)) * cos(radians(lat)) * pow(sin(radians(lon - prev_lon) / 2), 2))) AS nm
         FROM legs WHERE prev_lat IS NOT NULL)
   GROUP BY ectrl_id
+), ratio AS (
+  SELECT ectrl_id, 100 * (actual_nm / filed_nm - 1) AS pct
+  FROM lengths WHERE filed_nm > 0 AND actual_nm > 0
 )
-SELECT CAST(round(least(greatest(100 * (actual_nm / filed_nm - 1), -10), 20)) AS INTEGER) AS pct,
-       count(*) AS flights
-FROM lengths
-WHERE filed_nm > 0 AND actual_nm > 0
-GROUP BY pct
-ORDER BY pct
+SELECT CAST(round(least(greatest(pct, -10), 20)) AS INTEGER) AS pct, count(*) AS flights
+FROM ratio
+GROUP BY 1
+ORDER BY 1

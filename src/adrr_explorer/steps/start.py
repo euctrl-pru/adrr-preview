@@ -92,10 +92,13 @@ def render() -> None:
              "segment. The weekly rhythm shows: fewer flights on Saturdays.")
 
     nulls = ui.ask("null_counts").frame.set_index("column")["nulls"]
+    zzz = ui.ask("zzz_segments").frame
+    zzz_top = (f" This month most of them are {zzz.iloc[0]['market_segment']} flights."
+               if not zzz.empty else "")
     with st.expander("Good to know before you use the files"):
         st.markdown(
             f"- **{ui.number(nulls['zzz_operator'])} flights** have operator `ZZZ`: "
-            "no ICAO designator, mostly general and business aviation.\n"
+            f"the operator is not identified in the archive.{zzz_top}\n"
             f"- **{ui.number(nulls['zzzz_aerodrome'])} flights** have `ZZZZ` as an "
             "aerodrome (no ICAO code). Their position is written as 0,0; treat it as unknown.\n"
             f"- **{ui.number(nulls['ac_registration'])}** flights have no registration and "

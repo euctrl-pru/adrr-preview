@@ -36,6 +36,20 @@ def test_unknown_aerodrome_position_is_null(con):
 def test_connect_with_staging_reads_parquet(month_dir, tmp_path):
     paths = files.month_files(month_dir.parent, "202509")
     con = files.connect(paths, tmp_path / "stage")
-    assert (tmp_path / "stage" / "FIR_2509.parquet").exists()
+    assert list((tmp_path / "stage").glob("FIR_2509-*.parquet"))
     assert con.execute("select count(*) from flights").fetchone()[0] == 3
     assert "read_csv('Flights_" in files.VIEW_SQL["flights"]
+
+
+def test_staging_keyed_on_source(month_dir, tmp_path):
+    import shutil
+    other = tmp_path / "other" / "202509"
+    shutil.copytree(month_dir, other)
+    import gzip
+    with gzip.open(next(other.glob("Flights_*")), "at") as f:
+        f.write('"4","EHAM","52.3","4.7","EGLL","51.4","-0.4","04-09-2025 08:00:00","04-09-2025 09:00:00",'
+                '"04-09-2025 08:00:00","04-09-2025 09:00:00","A320","KLM","PHX","S","Mainline","300","200"\n')
+    stage = tmp_path / "stage"
+    files.connect(files.month_files(month_dir.parent, "202509"), stage)
+    con = files.connect(files.month_files(other.parent, "202509"), stage)
+    assert con.execute("select count(*) from flights").fetchone()[0] == 4

@@ -26,13 +26,21 @@ def render() -> None:
     t1, t2 = st.tabs(["FIRs", "AUAs"])
     with t1:
         firs = ui.ask(f"flight/{fid}/firs")
-        st.plotly_chart(charts.crossing_timeline(firs.frame, "fir_id"), key="fir_timeline")
+        note = ui.missing_half(firs.frame, "FIR crossings")
+        if note:
+            st.info(note)
+        if not firs.frame.empty:
+            st.plotly_chart(charts.crossing_timeline(firs.frame, "fir_id"), key="fir_timeline")
         st.caption("TAXI_OUT and TAXI_IN are not airspaces: they hold the time the "
                    "flight spent taxiing at each end.")
         ui.query(firs)
     with t2:
         auas = ui.ask(f"flight/{fid}/auas")
-        st.plotly_chart(charts.crossing_timeline(auas.frame, "aua_id"), key="aua_timeline")
+        note = ui.missing_half(auas.frame, "AUA crossings")
+        if note:
+            st.info(note)
+        if not auas.frame.empty:
+            st.plotly_chart(charts.crossing_timeline(auas.frame, "aua_id"), key="aua_timeline")
         st.caption("ATC_UNK marks a stretch where the controlling unit is not known.")
         ui.query(auas)
 

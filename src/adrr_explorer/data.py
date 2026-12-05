@@ -176,6 +176,15 @@ SELECT 'zzzz_aerodrome', count(*) FILTER (WHERE adep = 'ZZZZ' OR ades = 'ZZZZ') 
 """
 
 
+SQL["zzz_segments"] = """
+SELECT market_segment, count(*) AS flights
+FROM flights
+WHERE ac_operator = 'ZZZ'
+GROUP BY market_segment
+ORDER BY flights DESC
+"""
+
+
 def _dataset_sizes_sql() -> str:
     parts = []
     for key in files.FLIGHT_FILES + files.REFERENCE_FILES:
@@ -207,8 +216,8 @@ ORDER BY t.ectrl_id, t.seq
 for _t in ("points_actual", "points_filed", "firs_actual", "auas_actual"):
     SQL[f"sample_{_t}"] = _whole_flights(_t)
 
-#: H3 resolution for the traffic map: hexagons of about 1,770 km² (edge ≈ 26 km).
-H3_RES = 4
+#: H3 resolution for the traffic map: hexagons of about 250 km² (edge ≈ 10 km).
+H3_RES = 5
 
 SQL["traffic_h3"] = f"""
 -- needs DuckDB's community h3 extension: INSTALL h3 FROM community; LOAD h3;
@@ -223,7 +232,7 @@ FROM cells
 ORDER BY points DESC
 """
 
-SQL["path_length_diff"] = f"""
+_PATH_LENGTHS = f"""
 WITH legs AS (
   SELECT 'filed' AS kind, ectrl_id, lat, lon,
          lag(lat) OVER w AS prev_lat, lag(lon) OVER w AS prev_lon
@@ -239,13 +248,23 @@ WITH legs AS (
   FROM (SELECT kind, ectrl_id, {_gc('prev_lat', 'prev_lon', 'lat', 'lon')} AS nm
         FROM legs WHERE prev_lat IS NOT NULL)
   GROUP BY ectrl_id
-)
-SELECT CAST(round(least(greatest(100 * (actual_nm / filed_nm - 1), -10), 20)) AS INTEGER) AS pct,
-       count(*) AS flights
-FROM lengths
-WHERE filed_nm > 0 AND actual_nm > 0
-GROUP BY pct
-ORDER BY pct
+), ratio AS (
+  SELECT ectrl_id, 100 * (actual_nm / filed_nm - 1) AS pct
+  FROM lengths WHERE filed_nm > 0 AND actual_nm > 0
+)"""
+
+SQL["path_length_diff"] = _PATH_LENGTHS + """
+SELECT CAST(round(least(greatest(pct, -10), 20)) AS INTEGER) AS pct, count(*) AS flights
+FROM ratio
+GROUP BY 1
+ORDER BY 1
+"""
+
+SQL["path_length_shares"] = _PATH_LENGTHS + """
+SELECT avg(CAST(abs(pct) <= 1 AS DOUBLE)) AS within_1pct,
+       avg(CAST(pct < 0 AS DOUBLE)) AS shorter,
+       median(pct) AS median_pct
+FROM ratio
 """
 
 SQL["fir_traffic"] = """
@@ -315,7 +334,8 @@ SQL["fir_list"] = """
 SELECT airspace_id,
        CASE WHEN airspace_id LIKE '%FIR' THEN 'FIR'
             WHEN airspace_id LIKE '%UIR' THEN 'UIR' ELSE 'other' END AS kind,
-       any_value(min_fl) AS min_fl, any_value(max_fl) AS max_fl, count(*) AS vertices
+       min(min_fl) AS min_fl, max(max_fl) AS max_fl,
+       count(DISTINCT (min_fl, max_fl)) AS layers, count(*) AS vertices
 FROM fir
 GROUP BY airspace_id
 ORDER BY airspace_id
@@ -410,9 +430,14 @@ def fir_geojson(con: duckdb.DuckDBPyConnection) -> dict:
     outside lat 25..75, lon -40..50.
     """
     frame = con.execute(
-        "SELECT airspace_id, min_fl, max_fl, lat, lon FROM fir ORDER BY airspace_id, seq").df()
+        "SELECT airspace_id, min_fl, max_fl, seq, lat, lon FROM fir "
+        "ORDER BY airspace_id, min_fl, max_fl, seq").df()
     features = []
-    for airspace_id, g in frame.groupby("airspace_id", sort=True):
+    for airspace_id, a in frame.groupby("airspace_id", sort=True):
+        # An airspace can hold several vertical layers, each numbered from 1:
+        # draw the layer with the most vertices, labelled with the overall limits.
+        layers = a.groupby(["min_fl", "max_fl"], sort=False)
+        g = max((layer for _, layer in layers), key=len)
         if g.lon.max() - g.lon.min() > 180:
             continue
         if not (25 <= g.lat.mean() <= 75 and -40 <= g.lon.mean() <= 50):
@@ -423,8 +448,8 @@ def fir_geojson(con: duckdb.DuckDBPyConnection) -> dict:
         features.append({
             "type": "Feature", "id": airspace_id,
             "geometry": {"type": "Polygon", "coordinates": [ring]},
-            "properties": {"airspace_id": airspace_id, "min_fl": int(g.min_fl.iloc[0]),
-                           "max_fl": int(g.max_fl.iloc[0])},
+            "properties": {"airspace_id": airspace_id, "min_fl": int(a.min_fl.min()),
+                           "max_fl": int(a.max_fl.max())},
         })
     return {"type": "FeatureCollection", "features": features}
 

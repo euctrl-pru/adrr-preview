@@ -222,3 +222,15 @@ def example_flight_picker(key: str):
              "most FIRs within Europe.")
     st.session_state["flight"] = choice
     return flights[flights["label"] == choice].iloc[0]
+
+
+def missing_half(frame, what: str):
+    """A note when a flight's filed or flown rows are absent, else None."""
+    kinds = set(frame["kind"])
+    if not kinds:
+        return f"No {what} for this flight in either file."
+    if kinds == {"actual"}:
+        return f"No filed {what} for this flight: only the flown ones are drawn."
+    if kinds == {"filed"}:
+        return f"No flown {what} for this flight: only the filed ones are drawn."
+    return None

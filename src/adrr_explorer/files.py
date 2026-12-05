@@ -1,5 +1,6 @@
 """Find a month's files and open them as DuckDB views with readable columns."""
 
+import hashlib
 import re
 from pathlib import Path
 from typing import Dict, Optional
@@ -93,7 +94,10 @@ def connect(paths: Dict[str, Path], staging: Optional[Path] = None) -> duckdb.Du
             con.execute(csv_sql)
             continue
         staging.mkdir(parents=True, exist_ok=True)
-        pq = staging / (path.name.removesuffix(".csv.gz") + ".parquet")
+        # Keyed on the source file and the view: another folder's file of the
+        # same name, or a changed column rule, never reuses a stale parquet.
+        digest = hashlib.sha1(f"{path.resolve()}\n{csv_sql}".encode()).hexdigest()[:12]
+        pq = staging / f"{path.name.removesuffix('.csv.gz')}-{digest}.parquet"
         if not pq.exists() or pq.stat().st_mtime < path.stat().st_mtime:
             body = csv_sql.split(" AS\n", 1)[1]
             tmp = pq.with_suffix(".part")
