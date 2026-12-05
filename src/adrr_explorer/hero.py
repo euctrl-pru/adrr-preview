@@ -10,11 +10,11 @@ import hashlib
 import json
 from pathlib import Path
 
-from adrr_explorer import style
+from adrr_explorer import config, style
 
 _DECK = "https://unpkg.com/deck.gl@9.1.14/dist.min.js"
 _MAPLIBRE = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl"
-_BASEMAP = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json"
+_BASEMAP = config.carto_style("dark-matter")
 
 
 def _rgb(hex_colour: str):

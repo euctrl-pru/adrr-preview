@@ -15,6 +15,8 @@ Filed vs actual is always grey (dashed where a line) vs the accent.
 
 from typing import Dict
 
+from adrr_explorer import config
+
 NAVY = "#003366"    # EUROCONTROL navy
 BLUE = "#2990ea"    # EUROCONTROL blue
 TINT = "#eef5fd"    # a wash of the blue, for boxes
@@ -41,7 +43,8 @@ SEGMENTS = list(SEGMENT_COLOUR)
 #: Sequential ramp for magnitude (one hue, light to dark).
 SEQUENTIAL = [[0.0, "#e8f2fd"], [0.5, "#5aa8ef"], [1.0, "#003366"]]
 
-MAP_STYLE = "carto-positron"
+#: The light basemap of every Plotly map, loaded with the CARTO key.
+MAP_STYLE = config.carto_style("positron")
 
 
 def apply(fig, height: int = 380, legend: bool = True):
