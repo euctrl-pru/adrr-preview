@@ -95,3 +95,62 @@ def stacked_by_segment(frame, x: str, x_title: str, label: str = "flights"):
                  labels={x: x_title, "flights": label, "market_segment": "segment"})
     fig.update_traces(marker_line_width=0)
     return style.apply(fig, height=360)
+
+
+_KINDS = (("filed", "Filed", style.FILED), ("actual", "Actual", style.ACTUAL))
+
+
+def _view_for(lat, lon):
+    """Centre and zoom that fit the positions."""
+    span = max(float(lat.max() - lat.min()), float(lon.max() - lon.min()) / 1.6, 0.5)
+    zoom = float(np.clip(np.log2(180 / span) - 0.3, 1, 9))
+    return dict(center=dict(lat=float(lat.mean()), lon=float(lon.mean())), zoom=zoom)
+
+
+def flight_map(points):
+    """A flight's filed path in grey and its flown path in the accent."""
+    fig = go.Figure()
+    for kind, name, colour in _KINDS:
+        p = points[points["kind"] == kind]
+        if p.empty:
+            continue
+        filed = kind == "filed"
+        fig.add_trace(go.Scattermap(
+            lat=p["lat"], lon=p["lon"], name=name,
+            mode="lines+markers" if filed else "lines",
+            line=dict(color=colour, width=5 if filed else 2.5),
+            marker=dict(size=6, color=colour),
+            customdata=np.stack([p["time_over"].dt.strftime("%H:%M"), p["fl"]], axis=1),
+            hovertemplate=f"<b>{name}</b> %{{customdata[0]}} UTC · FL%{{customdata[1]}}<extra></extra>"))
+    _map_layout(fig, height=480, view=_view_for(points["lat"], points["lon"]))
+    fig.update_layout(showlegend=True, legend=dict(x=0.01, y=0.99, bgcolor="rgba(255,255,255,0.8)"))
+    return fig
+
+
+def vertical_profile(points):
+    """Flight level against minutes since the first flown point: filed vs actual."""
+    actual = points[points["kind"] == "actual"]
+    t0 = (actual if not actual.empty else points)["time_over"].min()
+    fig = go.Figure()
+    for kind, name, colour in _KINDS:
+        p = points[points["kind"] == kind]
+        if p.empty:
+            continue
+        minutes = ((p["time_over"] - t0).dt.total_seconds() / 60).round(1)
+        fig.add_scatter(x=list(minutes), y=p["fl"], name=name, mode="lines+markers",
+                        line=dict(color=colour, width=2, dash="dash" if kind == "filed" else "solid"),
+                        marker=dict(size=5),
+                        hovertemplate=f"{name}: %{{x:.0f}} min, FL%{{y}}<extra></extra>")
+    fig.update_xaxes(title_text="minutes since the first flown point")
+    fig.update_yaxes(title_text="flight level")
+    return style.apply(fig, height=320)
+
+
+def density_map(frame):
+    """Where the points are: 0.5° cells, shaded on a log scale."""
+    fig = go.Figure(go.Densitymap(
+        lat=frame["lat_bin"] + 0.25, lon=frame["lon_bin"] + 0.25,
+        z=np.log10(frame["points"]), radius=9, colorscale=style.SEQUENTIAL,
+        showscale=False, customdata=frame["points"],
+        hovertemplate="%{lat:.2f}, %{lon:.2f}: %{customdata:,} points<extra></extra>"))
+    return _map_layout(fig, height=520)

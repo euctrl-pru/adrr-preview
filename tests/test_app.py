@@ -39,3 +39,9 @@ def test_preview_config_has_help():
     cfg = ui.column_config("flights")
     assert set(cfg) == {c.name for c in columns.DATASETS["flights"].columns}
     assert all(v["help"] for v in cfg.values())
+
+
+def test_trajectories_renders(built_cache):
+    at = run_step("trajectories")
+    assert not at.exception
+    assert at.selectbox and len(at.get("plotly_chart")) >= 4
