@@ -12,3 +12,86 @@ def daily_flights(frame):
                  labels={"day": "", "flights": "flights", "market_segment": "segment"})
     fig.update_traces(marker_line_width=0)
     return style.apply(fig, height=360)
+
+
+import numpy as np  # noqa: E402
+import plotly.graph_objects as go  # noqa: E402
+
+WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+EUROPE_VIEW = dict(center=dict(lat=50, lon=10), zoom=2.9)
+
+
+def _map_layout(fig, height=520, view=None):
+    fig.update_layout(map=dict(style=style.MAP_STYLE, **(view or EUROPE_VIEW)),
+                      height=height, margin=dict(l=0, r=0, t=0, b=0),
+                      paper_bgcolor="rgba(0,0,0,0)", showlegend=False)
+    return fig
+
+
+def airport_map(frame):
+    """Each airport a circle sized by its movements."""
+    moves = frame["departures"] + frame["arrivals"]
+    fig = go.Figure(go.Scattermap(
+        lat=frame["lat"], lon=frame["lon"], mode="markers",
+        marker=dict(size=np.clip(np.sqrt(moves) / 4, 3, 40), color=style.ACCENT,
+                    opacity=0.55),
+        customdata=np.stack([frame["icao"], frame["departures"], frame["arrivals"]], axis=1),
+        hovertemplate="<b>%{customdata[0]}</b><br>%{customdata[1]:,} departures"
+                      "<br>%{customdata[2]:,} arrivals<extra></extra>"))
+    return _map_layout(fig)
+
+
+def ranked_bars(frame, x: str, y: str, label: str, colour: str = style.ACCENT, top: int = 15):
+    """Horizontal bars, largest on top. *x* is the category, *y* the value."""
+    f = frame.nlargest(top, y).iloc[::-1]
+    colours = [style.SEGMENT_COLOUR.get(v, colour) for v in f[x]] if x == "market_segment" else colour
+    fig = go.Figure(go.Bar(x=f[y], y=f[x], orientation="h", marker_color=colours,
+                           hovertemplate=f"%{{y}}: %{{x:,.0f}} {label}<extra></extra>"))
+    fig.update_xaxes(title_text=label)
+    return style.apply(fig, height=max(260, 26 * len(f) + 60), legend=False)
+
+
+def heat(frame, x: str, y: str, z: str, label: str, y_labels=None):
+    """A grid of cells shaded by *z*."""
+    grid = frame.pivot_table(index=y, columns=x, values=z, aggfunc="sum").fillna(0)
+    ys = [y_labels[i] for i in grid.index] if y_labels else list(grid.index)
+    fig = go.Figure(go.Heatmap(
+        z=grid.values, x=list(grid.columns), y=ys, colorscale=style.SEQUENTIAL,
+        xgap=2, ygap=2, colorbar=dict(title=label, thickness=12),
+        hovertemplate=f"%{{y}}, {x} %{{x}}: %{{z:,.0f}} {label}<extra></extra>"))
+    fig.update_yaxes(autorange="reversed", gridcolor="rgba(0,0,0,0)")
+    fig.update_xaxes(title_text=f"{x} (UTC)" if x == "hour" else x, dtick=2 if x == "hour" else None)
+    return style.apply(fig, height=max(300, 24 * len(ys) + 90), legend=False)
+
+
+def histogram(frame, x: str, y: str, label: str, x_title: str, colour: str = style.ACCENT):
+    fig = go.Figure(go.Bar(x=frame[x], y=frame[y], marker_color=colour,
+                           hovertemplate=f"{x_title} %{{x}}: %{{y:,}} {label}<extra></extra>"))
+    fig.update_xaxes(title_text=x_title)
+    fig.update_yaxes(title_text=label)
+    return style.apply(fig, height=340, legend=False)
+
+
+def range_by_segment(frame, x_title: str):
+    """Per segment, a bar from the 25th to the 75th percentile and a tick at the median."""
+    f = frame.iloc[::-1]
+    colours = [style.SEGMENT_COLOUR.get(s, style.NEUTRAL) for s in f["market_segment"]]
+    fig = go.Figure()
+    fig.add_bar(x=f["p75"] - f["p25"], base=f["p25"], y=f["market_segment"], orientation="h",
+                marker_color=colours, opacity=0.45, name="middle half",
+                hovertemplate="%{y}: %{base:.0f} to %{x:.0f} min<extra></extra>")
+    fig.add_scatter(x=f["median"], y=f["market_segment"], mode="markers", name="median",
+                    marker=dict(symbol="line-ns", size=18, line=dict(width=3, color="#111827")),
+                    hovertemplate="%{y}: median %{x:.0f} min<extra></extra>")
+    fig.add_vline(x=0, line_color="rgba(128,128,128,0.6)", line_width=1)
+    fig.update_xaxes(title_text=x_title)
+    return style.apply(fig, height=300, legend=False)
+
+
+def stacked_by_segment(frame, x: str, x_title: str, label: str = "flights"):
+    fig = px.bar(frame, x=x, y="flights", color="market_segment",
+                 color_discrete_map=style.SEGMENT_COLOUR,
+                 category_orders={"market_segment": style.SEGMENTS},
+                 labels={x: x_title, "flights": label, "market_segment": "segment"})
+    fig.update_traces(marker_line_width=0)
+    return style.apply(fig, height=360)

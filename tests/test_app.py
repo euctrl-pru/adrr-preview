@@ -25,3 +25,17 @@ def test_start_shows_numbers_and_files(built_cache):
     text = " ".join(m.value for m in at.markdown)
     assert "Flight Points Actual" in text and "ex-numbox" in text
     assert len(at.get("plotly_chart")) >= 1
+
+
+def test_flights_renders(built_cache):
+    at = run_step("flights")
+    assert not at.exception
+    assert len(at.get("plotly_chart")) >= 6
+    assert len(at.dataframe) == 1
+
+
+def test_preview_config_has_help():
+    from adrr_explorer import columns, ui
+    cfg = ui.column_config("flights")
+    assert set(cfg) == {c.name for c in columns.DATASETS["flights"].columns}
+    assert all(v["help"] for v in cfg.values())
