@@ -56,4 +56,10 @@ uv run pytest
 
 Tests run against a synthetic month in the raw file format (`tests/conftest.py`).
 
+The logo is drawn by `uv run scripts/make_logo.py`: the letters ADRR filled with real
+flown paths from `cache/day_trips.json`, lettering in Inter (SIL Open Font License,
+`src/adrr_explorer/assets/fonts/`), beside the official EUROCONTROL logo. The app uses
+PNG exports of `adrr-lockup-small-light.svg` and `adrr-mark.svg`; render them again
+after changing the logo.
+
 Source: EUROCONTROL Aviation Data Repository for Research (ADRR).

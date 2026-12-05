@@ -6,7 +6,12 @@ def test_logo_files_exist():
         assert path.exists() and path.stat().st_size > 1000, path
 
 
-def test_lockup_holds_official_logo_and_wordmark():
+def test_lockup_is_outlines_woven_from_flights():
     svg = (ui.ASSETS / "adrr-lockup-light.svg").read_text()
-    assert "ADRR" in svg and "AVIATION DATA REPOSITORY FOR RESEARCH" in svg
-    assert "#2990ea" in svg and 'id="bg"' not in svg  # official drawing, minus its background
+    assert "<text" not in svg  # lettering converted to outlines: looks the same everywhere
+    assert "clip-path" in svg and svg.count("<path") > 1000  # the letters are filled with flights
+    assert "#2990ea" in svg and 'id="bg"' not in svg  # official logo, minus its background
+
+
+def test_font_licence_ships_with_the_fonts():
+    assert (ui.ASSETS / "fonts" / "Inter-LICENSE.txt").exists()

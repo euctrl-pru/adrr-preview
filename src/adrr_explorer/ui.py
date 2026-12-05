@@ -22,7 +22,7 @@ PAGES: Dict[str, object] = {}
 #: The logo files, drawn by scripts/make_logo.py: the EUROCONTROL | ADRR lockup for
 #: the top bar, the round ADRR badge for the browser tab.
 ASSETS = Path(__file__).resolve().parent / "assets"
-LOGO = ASSETS / "adrr-lockup-light.png"
+LOGO = ASSETS / "adrr-lockup-small-light.png"
 MARK = ASSETS / "adrr-mark.png"
 
 
