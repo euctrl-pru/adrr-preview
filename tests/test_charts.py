@@ -118,3 +118,12 @@ def test_traffic_3d_single_point_cells():
         warnings.simplefilter("error")
         d = deck.traffic_3d(pd.DataFrame(dict(cell=["841fa45ffffffff"], points=[1])))
     assert d.layers[0].data[0]["r"] >= 0
+
+
+def test_flight_3d_curtain_under_flown_path():
+    from adrr_explorer import deck
+    d = deck.flight_3d(_pts(["filed", "actual"]))
+    curtain = next(lay for lay in d.layers if lay.id == "curtain")
+    assert curtain.type == "LineLayer" and len(curtain.data) == 2
+    top = curtain.data[1]
+    assert top["from"][2] == 0 and top["to"][2] == 350 * 100 * 0.3048 * deck.ALTITUDE_EXAGGERATION

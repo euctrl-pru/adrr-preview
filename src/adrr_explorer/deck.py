@@ -11,7 +11,7 @@ from adrr_explorer import charts, style
 
 #: Altitudes are drawn this many times higher than they are, or a flight at
 #: FL370 would be a hair above the ground at continental scale.
-ALTITUDE_EXAGGERATION = 15
+ALTITUDE_EXAGGERATION = 40
 
 _RAMP = np.array([[49, 46, 129], [99, 102, 241], [199, 210, 254], [255, 255, 255]])
 _DARK = pdk.map_styles.DARK
@@ -59,8 +59,14 @@ def flight_3d(points) -> pdk.Deck:
             "PathLayer", [{"path": path, "name": name}], id=kind, get_path="path",
             get_color=colours[kind], width_min_pixels=4 if kind == "actual" else 3,
             joint_rounded=True, cap_rounded=True, billboard=True, pickable=True))
+        if kind == "actual":
+            # A curtain of faint lines from the ground up to each flown point.
+            layers.insert(0, pdk.Layer(
+                "LineLayer", [{"from": [x, y, 0.0], "to": [x, y, z]} for x, y, z in path],
+                id="curtain", get_source_position="from", get_target_position="to",
+                get_color=[129, 140, 248, 70], get_width=2))
     v = charts._view_for(points["lat"], points["lon"])
     view = pdk.ViewState(latitude=v["center"]["lat"], longitude=v["center"]["lon"],
-                         zoom=v["zoom"] + 0.3, pitch=60, bearing=-25)
+                         zoom=v["zoom"] + 0.7, pitch=60, bearing=-25)
     return pdk.Deck(layers=layers, initial_view_state=view, map_provider="carto",
                     map_style=_DARK, tooltip={"text": "{name}"})

@@ -25,6 +25,16 @@ repository.
 Every preview column has a help popup (hover its name), and every chart shows the
 DuckDB query behind it.
 
+For presenting:
+
+- **A day over Europe** opens the tour: the busiest day of the month replayed in the
+  browser (deck.gl), with a UTC clock and the number of flights in the air.
+- **3D maps** on the Trajectories step: traffic as extruded H3 hexagons, and the
+  example flight at altitude (right-drag to tilt and rotate).
+- **Presenter mode** (toggle top right, or `?present` in the address) hides the queries.
+
+The replay and the maps load their libraries and basemap tiles from the internet.
+
 ## Rebuild the cache
 
 Download a month with [adrr-download](../adrr-download) (an ADRR account is needed):
