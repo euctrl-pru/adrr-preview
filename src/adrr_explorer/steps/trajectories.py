@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from adrr_explorer import charts, ui
+from adrr_explorer import charts, deck, ui
 
 
 def render() -> None:
@@ -23,7 +23,13 @@ def render() -> None:
     fid = int(f["ectrl_id"])
     pts = ui.ask(f"flight/{fid}/points")
     points = pts.frame
-    st.plotly_chart(charts.flight_map(points), key="flight_map")
+    flat, tall = st.tabs(["Map", "In 3D"])
+    with flat:
+        st.plotly_chart(charts.flight_map(points), key="flight_map")
+    with tall:
+        st.pydeck_chart(deck.flight_3d(points), height=520, key="flight_3d")
+        st.caption(f"Altitude drawn {deck.ALTITUDE_EXAGGERATION}× higher than it is. "
+                   "Drag to pan, right-drag (or Ctrl-drag) to tilt and rotate.")
     st.plotly_chart(charts.vertical_profile(points), key="vertical_profile")
     filed, actual = points[points.kind == "filed"], points[points.kind == "actual"]
     note = ui.missing_half(points, "profile")
@@ -52,11 +58,12 @@ def render() -> None:
     st.markdown(f"Every flown point above FL100 in the month: "
                 f"**{ui.number(dens.frame['points'].sum())} points**, counted in "
                 f"**{ui.number(len(dens.frame))} H3 hexagons** of about 250 km² each.")
-    ui.chart(charts.h3_map(dens.frame), dens, "density",
-             "H3 is Uber's hexagonal grid: every cell has the same shape and nearly "
-             "the same area, so counts compare fairly across the map. Shaded on a log "
-             "scale; the darkest band runs from the UK across central Europe to Turkey, "
-             "and the closed airspace over Ukraine and Belarus stands out empty.")
+    st.pydeck_chart(deck.traffic_3d(dens.frame), height=620, key="density")
+    st.caption("Each column is an H3 hexagon (Uber's hexagonal grid: same shape, nearly "
+               "the same area everywhere), raised and lit by the number of points in it. "
+               "The tallest run from the UK across central Europe to Turkey; the closed "
+               "airspace over Ukraine and Belarus is empty. Right-drag to tilt and rotate.")
+    ui.query(dens)
 
     ui.question("Do flights fly the path they filed?")
     diff = ui.ask("path_length_diff")

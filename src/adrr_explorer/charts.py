@@ -148,30 +148,6 @@ def vertical_profile(points):
     return style.apply(fig, height=320)
 
 
-def _wkt_ring(wkt: str):
-    """The outer ring of a WKT polygon as [[lon, lat], ...], closed."""
-    inner = wkt[wkt.index("((") + 2:wkt.index("))")]
-    ring = [[float(v) for v in pair.split()] for pair in inner.split(",")]
-    if ring[0] != ring[-1]:
-        ring.append(ring[0])
-    return ring
-
-
-def h3_map(frame):
-    """H3 hexagons shaded by the number of points inside, on a log scale."""
-    geojson = {"type": "FeatureCollection", "features": [
-        {"type": "Feature", "id": c, "properties": {},
-         "geometry": {"type": "Polygon", "coordinates": [_wkt_ring(b)]}}
-        for c, b in zip(frame["cell"], frame["boundary"])]}
-    fig = go.Figure(go.Choroplethmap(
-        geojson=geojson, locations=frame["cell"], z=np.log10(frame["points"]),
-        colorscale=style.SEQUENTIAL, marker=dict(opacity=0.8, line=dict(width=0)),
-        colorbar=dict(title="points", thickness=12,
-                      tickvals=[1, 2, 3, 4, 5], ticktext=["10", "100", "1k", "10k", "100k"]),
-        customdata=frame["points"],
-        hovertemplate="H3 %{location}<br>%{customdata:,} points<extra></extra>"))
-    return _map_layout(fig, height=560)
-
 def crossing_timeline(frame, id_col: str):
     """Airspaces of one flight on a time axis, filed and flown side by side."""
     order = (frame.sort_values(["kind", "seq"], ascending=[True, True])

@@ -69,7 +69,6 @@ def test_samples_are_whole_flights(con):
 def test_traffic_h3_above_fl100(con):
     f = data.ANSWERS["traffic_h3"](con).frame
     assert f.points.sum() == 5  # flight 1: FL200, 370, 200; flight 2: FL350, 300
-    assert f.boundary.str.startswith("POLYGON").all()
     assert f.cell.str.len().eq(15).all()
 
 
@@ -190,3 +189,29 @@ def test_fir_list_counts_layers(month_dir):
     con = _layered(month_dir)
     r = data.ANSWERS["fir_list"](con).frame.set_index("airspace_id").loc["LOVVFIR"]
     assert r.layers == 2 and r.min_fl == 0 and r.max_fl == 999
+
+
+def test_day_trips_shape(con):
+    d = data.day_trips(con, every=1)
+    assert d["day"] == "2025-09-01" and d["flights"] == 1 and d["every"] == 1
+    assert len(d["trips"]) == 1
+    trip = d["trips"][0]
+    assert len(trip["p"]) == len(trip["t"]) == 5
+    assert trip["t"] == sorted(trip["t"]) and 0 <= trip["t"][0] and trip["t"][-1] <= 86400
+    assert d["segments"][trip["s"]] == "Mainline"
+    assert all(len(pt) == 2 for pt in trip["p"])
+
+
+def test_traffic_h3_has_no_boundaries(con):
+    assert "boundary" not in data.ANSWERS["traffic_h3"](con).frame.columns
+
+
+def test_day_trips_skip_points_without_position(month_dir):
+    import gzip
+    from adrr_explorer import files
+    path = next(month_dir.glob("Flight_Points_Actual_*"))
+    with gzip.open(path, "at") as f:
+        f.write('"1","5","01-09-2025 13:00:00","0","",""\n')
+    con = files.connect(files.month_files(month_dir.parent, "202509"))
+    trip = data.day_trips(con, every=1)["trips"][0]
+    assert len(trip["p"]) == len(trip["t"]) == 5

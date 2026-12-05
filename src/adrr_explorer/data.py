@@ -227,7 +227,7 @@ WITH cells AS (
   WHERE fl >= 100 AND lat BETWEEN 25 AND 72 AND lon BETWEEN -30 AND 45
   GROUP BY h3
 )
-SELECT h3_h3_to_string(h3) AS cell, points, h3_cell_to_boundary_wkt(h3) AS boundary
+SELECT h3_h3_to_string(h3) AS cell, points
 FROM cells
 ORDER BY points DESC
 """
@@ -455,3 +455,39 @@ def fir_geojson(con: duckdb.DuckDBPyConnection) -> dict:
 
 
 JSON_ANSWERS["fir_geojson"] = fir_geojson
+
+
+
+#: Market segments in the order the replay's colours are indexed by.
+SEGMENTS = ["Mainline", "Lowcost", "Regional Aircraft", "Business Aviation",
+            "Charter", "All-Cargo", "Other Types"]
+
+
+def day_trips(con: duckdb.DuckDBPyConnection, every: int = 6) -> dict:
+    """The busiest day's flown paths, one flight in *every*, for the animated replay.
+
+    Each trip: `p` positions [lon, lat] rounded to 3 decimals (~100 m), `t` seconds
+    since midnight UTC, `s` the index of its market segment in `segments`.
+    Points outside the day are clipped.
+    """
+    day, flights = con.execute("""
+        SELECT CAST(aobt AS DATE) AS day, count(*) AS flights FROM flights
+        GROUP BY day ORDER BY flights DESC, day LIMIT 1""").fetchone()
+    rows = con.execute(f"""
+        SELECT p.ectrl_id, f.market_segment,
+               list([round(p.lon, 3), round(p.lat, 3)] ORDER BY p.seq) AS path,
+               list(CAST(epoch(p.time_over - DATE '{day}') AS INTEGER) ORDER BY p.seq) AS ts
+        FROM points_actual p JOIN flights f USING (ectrl_id)
+        WHERE CAST(p.time_over AS DATE) = DATE '{day}' AND hash(p.ectrl_id) % {int(every)} = 0
+          AND p.lat IS NOT NULL AND p.lon IS NOT NULL
+        GROUP BY ALL
+        HAVING count(*) >= 2
+        ORDER BY p.ectrl_id""").fetchall()
+    index = {s: i for i, s in enumerate(SEGMENTS)}
+    trips = [{"p": [[float(x), float(y)] for x, y in path], "t": [int(v) for v in ts],
+              "s": index.get(seg, len(SEGMENTS) - 1)} for _, seg, path, ts in rows]
+    return {"day": str(day), "flights": int(flights), "every": int(every),
+            "segments": SEGMENTS, "trips": trips}
+
+
+JSON_ANSWERS["day_trips"] = day_trips

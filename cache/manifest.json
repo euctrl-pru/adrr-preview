@@ -1,6 +1,6 @@
 {
  "month": "202509",
- "built_at": "2026-12-05T18:37:22+00:00",
+ "built_at": "2026-12-05T19:04:10+00:00",
  "fir_cycle": "2509",
  "route_cycle": "2509",
  "files": {
@@ -106,7 +106,7 @@
   },
   "traffic_h3": {
    "file": "traffic_h3.parquet",
-   "sql": "-- needs DuckDB's community h3 extension: INSTALL h3 FROM community; LOAD h3;\nWITH cells AS (\n  SELECT h3_latlng_to_cell(lat, lon, 5) AS h3, count(*) AS points\n  FROM points_actual\n  WHERE fl >= 100 AND lat BETWEEN 25 AND 72 AND lon BETWEEN -30 AND 45\n  GROUP BY h3\n)\nSELECT h3_h3_to_string(h3) AS cell, points, h3_cell_to_boundary_wkt(h3) AS boundary\nFROM cells\nORDER BY points DESC"
+   "sql": "-- needs DuckDB's community h3 extension: INSTALL h3 FROM community; LOAD h3;\nWITH cells AS (\n  SELECT h3_latlng_to_cell(lat, lon, 5) AS h3, count(*) AS points\n  FROM points_actual\n  WHERE fl >= 100 AND lat BETWEEN 25 AND 72 AND lon BETWEEN -30 AND 45\n  GROUP BY h3\n)\nSELECT h3_h3_to_string(h3) AS cell, points\nFROM cells\nORDER BY points DESC"
   },
   "path_length_diff": {
    "file": "path_length_diff.parquet",
@@ -262,6 +262,10 @@
   },
   "fir_geojson": {
    "file": "fir_geojson.json",
+   "sql": ""
+  },
+  "day_trips": {
+   "file": "day_trips.json",
    "sql": ""
   }
  }
