@@ -144,3 +144,26 @@ def rename_map(key: str) -> Dict[str, str]:
 
 def help_of(key: str, name: str) -> str:
     return next(c.help for c in DATASETS[key].columns if c.name == name)
+
+
+#: Short explanations of the terms the tour leans on, shown in popovers.
+TERMS: Dict[str, str] = {
+    "filed_vs_actual": (
+        "**Filed** is the flight as planned in its last filed flight plan. "
+        "**Actual** is the flight as flown, rebuilt by the Network Manager from radar data. "
+        "Comparing the two shows delays, re-routings and level changes."),
+    "fir_vs_aua": (
+        "A **FIR** (Flight Information Region) is an ICAO region, usually one per country; "
+        "a **UIR** is its upper part. An **AUA** (ATC Unit Airspace) is the airspace of a "
+        "single control unit, e.g. an area control centre, so it is finer than a FIR."),
+    "airac": (
+        "Aeronautical data changes on a fixed 28-day schedule, the **AIRAC cycle** "
+        "(13 per year, named YYNN). FIR boundaries and routes are published per cycle, "
+        "so each month folder carries the cycles in force that month."),
+    "ectrl_id": (
+        "Every flight gets a unique **ECTRL ID** from EUROCONTROL. It is the key in all "
+        "seven flight files: join on it to put a flight's points and crossings beside its row."),
+    "flight_level": (
+        "A **flight level** is altitude in hundreds of feet on the standard pressure setting: "
+        "FL350 is about 35,000 ft. 0 means the aircraft is on the ground."),
+}
