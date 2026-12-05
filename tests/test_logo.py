@@ -8,5 +8,5 @@ def test_logo_files_exist():
 
 def test_lockup_holds_official_logo_and_wordmark():
     svg = (ui.ASSETS / "adrr-lockup-light.svg").read_text()
-    assert "ADRR" in svg and "R&amp;D DATA ARCHIVE" in svg
+    assert "ADRR" in svg and "AVIATION DATA REPOSITORY FOR RESEARCH" in svg
     assert "#2990ea" in svg and 'id="bg"' not in svg  # official drawing, minus its background

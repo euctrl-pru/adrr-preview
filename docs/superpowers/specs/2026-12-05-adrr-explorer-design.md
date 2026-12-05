@@ -2,7 +2,7 @@
 
 ## Request
 
-A Streamlit guided tour of the EUROCONTROL R&D Data Archive (ADRR), styled like
+A Streamlit guided tour of the EUROCONTROL Aviation Data Repository for Research (ADRR), styled like
 [opdi-explorer](https://github.com/euctrl-pru/opdi-explorer) but in a different
 colour. It explains every dataset, previews each one, shows what can be done with
 it, and uses help popups for columns. Concise. A 15–30 minute demo.

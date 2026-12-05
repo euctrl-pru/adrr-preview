@@ -1,7 +1,7 @@
 [project]
 name = "adrr-explorer"
 version = "0.1.0"
-description = "A guided tour of the EUROCONTROL R&D Data Archive (ADRR)"
+description = "A guided tour of the EUROCONTROL Aviation Data Repository for Research (ADRR)"
 requires-python = ">=3.12"
 dependencies = [
     "streamlit>=1.50",

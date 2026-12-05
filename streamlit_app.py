@@ -1,4 +1,4 @@
-"""ADRR Explorer: a guided tour of the EUROCONTROL R&D Data Archive.
+"""ADRR Explorer: a guided tour of the EUROCONTROL Aviation Data Repository for Research (ADRR).
 
 Run with `uv run streamlit run streamlit_app.py`. It serves the answers saved in
 `cache/` by `scripts/build_cache.py` and reads nothing else; see README.md.

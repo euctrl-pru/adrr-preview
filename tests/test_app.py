@@ -74,3 +74,9 @@ def test_presenter_mode_hides_queries(built_cache):
 def test_queries_shown_by_default(built_cache):
     at = run_step("flights")
     assert [e for e in at.expander if "query" in e.label]
+
+
+def test_full_name_is_right(built_cache):
+    at = run_step("start")
+    text = " ".join(m.value for m in at.markdown) + " ".join(c.value for c in at.caption)
+    assert "Aviation Data Repository for Research" in text and "R&D" not in text

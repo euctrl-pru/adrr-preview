@@ -1,6 +1,6 @@
 # ADRR Explorer
 
-A guided tour of the EUROCONTROL R&D Data Archive (ADRR):
+A guided tour of the EUROCONTROL Aviation Data Repository for Research (ADRR):
 what is in each of its ten monthly files, a preview of every one, and what you
 can work out from them. Styled after [opdi-explorer](https://github.com/euctrl-pru/opdi-explorer).
 
@@ -56,4 +56,4 @@ uv run pytest
 
 Tests run against a synthetic month in the raw file format (`tests/conftest.py`).
 
-Source: EUROCONTROL R&D Data Archive (ADRR).
+Source: EUROCONTROL Aviation Data Repository for Research (ADRR).

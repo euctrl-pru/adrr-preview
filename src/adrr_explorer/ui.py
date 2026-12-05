@@ -32,7 +32,7 @@ def logo() -> None:
     st.logo(str(LOGO), size="large")
 
 
-SOURCE = ("Source: EUROCONTROL R&D Data Archive (ADRR). "
+SOURCE = ("Source: EUROCONTROL Aviation Data Repository for Research (ADRR). "
           "Aggregates and small samples of one month; the full archive is "
           "available to researchers from EUROCONTROL.")
 

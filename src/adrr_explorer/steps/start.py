@@ -25,7 +25,8 @@ _FAMILIES = [
 def render() -> None:
     ui.header(
         "start",
-        "The R&D Data Archive (ADRR) is EUROCONTROL's monthly archive of the IFR "
+        "The Aviation Data Repository for Research (ADRR) is EUROCONTROL's monthly "
+        "archive of the IFR "
         "flights in the European network: what was planned and what was flown. "
         "Each month is ten files, joined by one key. This tour shows what is in "
         "each and what you can do with it.")

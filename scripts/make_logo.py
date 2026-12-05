@@ -52,8 +52,8 @@ def wordmark(x: float, y: float, ink: str) -> str:
     return (
         f'<text x="{x}" y="{y + 52}" font-family="{FONT}" font-weight="800" font-size="62" '
         f'letter-spacing="1" fill="{ink}">ADRR</text>'
-        f'<text x="{x + 2}" y="{y + 76}" font-family="{FONT}" font-weight="700" font-size="13.5" '
-        f'letter-spacing="3.2" fill="{BLUE}">R&amp;D DATA ARCHIVE</text>')
+        f'<text x="{x + 2}" y="{y + 74}" font-family="{FONT}" font-weight="700" font-size="9.6" '
+        f'letter-spacing="2.1" fill="{BLUE}">AVIATION DATA REPOSITORY FOR RESEARCH</text>')
 
 
 def svg(width: float, height: float, body: str) -> str:
@@ -75,14 +75,14 @@ def eurocontrol(dark: bool) -> str:
 
 def logo(dark: bool) -> str:
     ink = "#fff" if dark else NAVY
-    return svg(330, 100, badge(0, 0, 100, ring=BLUE if dark else "") + wordmark(116, 8, ink))
+    return svg(400, 100, badge(0, 0, 100, ring=BLUE if dark else "") + wordmark(116, 8, ink))
 
 
 def lockup(dark: bool) -> str:
     ink = "#fff" if dark else NAVY
     rule = "rgba(255,255,255,0.35)" if dark else "#c5cdd8"
     ec = f'<svg x="0" y="-4" width="108" height="108" viewBox="0 0 100 100">{eurocontrol(dark)}</svg>'
-    return svg(470, 100,
+    return svg(540, 100,
                ec + f'<rect x="124" y="14" width="1.5" height="72" fill="{rule}"/>'
                + badge(142, 0, 100, ring=BLUE if dark else "") + wordmark(258, 8, ink))
 
