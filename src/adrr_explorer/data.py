@@ -302,6 +302,43 @@ ORDER BY kind DESC
 """
 
 
+SQL["fir_list"] = """
+SELECT airspace_id,
+       CASE WHEN airspace_id LIKE '%FIR' THEN 'FIR'
+            WHEN airspace_id LIKE '%UIR' THEN 'UIR' ELSE 'other' END AS kind,
+       any_value(min_fl) AS min_fl, any_value(max_fl) AS max_fl, count(*) AS vertices
+FROM fir
+GROUP BY airspace_id
+ORDER BY airspace_id
+"""
+
+SQL["sample_fir"] = """
+SELECT * FROM fir ORDER BY airspace_id, seq LIMIT 200
+"""
+
+SQL["sample_route"] = """
+SELECT * FROM route ORDER BY route_id, seq LIMIT 200
+"""
+
+SQL["route_counts"] = """
+SELECT count(DISTINCT route_id) AS routes, count(*) AS points FROM route
+"""
+
+SQL["airac"] = """
+SELECT cycle, date_from, date_to FROM airac ORDER BY cycle
+"""
+
+SQL["route_lines"] = """
+SELECT route_id, seq, lat, lon
+FROM route
+WHERE route_id IN (
+  SELECT route_id FROM route GROUP BY route_id
+  HAVING min(lat) >= 25 AND max(lat) <= 72 AND min(lon) >= -30 AND max(lon) <= 45
+)
+ORDER BY route_id, seq
+"""
+
+
 def _from_sql(name: str) -> Callable[[duckdb.DuckDBPyConnection], Result]:
     def run(con):
         return answer(con, SQL[name])
@@ -341,3 +378,34 @@ def per_flight(con: duckdb.DuckDBPyConnection, ectrl_id: int) -> Dict[str, Resul
 
 #: name -> function(con) -> JSON-able object, saved with `cache.save_json`.
 JSON_ANSWERS: Dict[str, Callable[[duckdb.DuckDBPyConnection], object]] = {}
+
+
+
+def fir_geojson(con: duckdb.DuckDBPyConnection) -> dict:
+    """FIR/UIR boundaries as GeoJSON, European ones only.
+
+    Skipped: an airspace whose longitudes span more than 180° (it crosses the
+    antimeridian and would be drawn across the whole map) or whose centre lies
+    outside lat 25..75, lon -40..50.
+    """
+    frame = con.execute(
+        "SELECT airspace_id, min_fl, max_fl, lat, lon FROM fir ORDER BY airspace_id, seq").df()
+    features = []
+    for airspace_id, g in frame.groupby("airspace_id", sort=True):
+        if g.lon.max() - g.lon.min() > 180:
+            continue
+        if not (25 <= g.lat.mean() <= 75 and -40 <= g.lon.mean() <= 50):
+            continue
+        ring = [[float(lon), float(lat)] for lat, lon in zip(g.lat, g.lon)]
+        if ring[0] != ring[-1]:
+            ring.append(ring[0])
+        features.append({
+            "type": "Feature", "id": airspace_id,
+            "geometry": {"type": "Polygon", "coordinates": [ring]},
+            "properties": {"airspace_id": airspace_id, "min_fl": int(g.min_fl.iloc[0]),
+                           "max_fl": int(g.max_fl.iloc[0])},
+        })
+    return {"type": "FeatureCollection", "features": features}
+
+
+JSON_ANSWERS["fir_geojson"] = fir_geojson

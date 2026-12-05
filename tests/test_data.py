@@ -90,3 +90,37 @@ def test_taxi_times(con):
 def test_fir_hourly_top(con):
     f = data.ANSWERS["fir_hourly"](con).frame
     assert set(f.columns) == {"fir_id", "hour", "flights"} and len(f) > 0
+
+
+def test_geojson_skips_antimeridian(con):
+    ids = {f["properties"]["airspace_id"] for f in data.fir_geojson(con)["features"]}
+    assert "AGGGFIR" not in ids and ids == {"EHAAFIR", "LFFFUIR"}
+
+
+def test_geojson_rings_closed(con):
+    for f in data.fir_geojson(con)["features"]:
+        ring = f["geometry"]["coordinates"][0]
+        assert ring[0] == ring[-1] and len(ring) == 5
+
+
+def test_fir_list_kinds(con):
+    f = data.ANSWERS["fir_list"](con).frame.set_index("airspace_id")
+    assert f.loc["LFFFUIR", "kind"] == "UIR" and f.loc["EHAAFIR", "vertices"] == 4
+
+
+def test_route_lines_inside_europe(con):
+    f = data.ANSWERS["route_lines"](con).frame
+    assert set(f.route_id) == {"UL851"}
+    assert data.ANSWERS["route_counts"](con).frame.iloc[0].routes == 2
+
+
+def test_airac_and_reference_samples(con):
+    assert data.ANSWERS["airac"](con).frame.cycle.tolist() == [2408, 2409]
+    assert len(data.ANSWERS["sample_fir"](con).frame) == 11
+    assert len(data.ANSWERS["sample_route"](con).frame) == 5
+
+
+def test_build_saves_geojson(month_dir, tmp_path):
+    from adrr_explorer import build, cache
+    build.build(month_dir.parent, "202509", tmp_path / "c")
+    assert cache.load_json(tmp_path / "c", "fir_geojson")["type"] == "FeatureCollection"
