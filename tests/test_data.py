@@ -45,3 +45,48 @@ def test_per_flight_both_kinds(con):
     assert set(r["points"].frame.kind) == {"filed", "actual"}
     assert set(r) == {"flight", "points", "firs", "auas"}
     assert len(r["flight"].frame) == 1
+
+
+def test_fir_traffic_excludes_taxi(con):
+    f = data.ANSWERS["fir_traffic"](con).frame
+    assert not {"TAXI_OUT", "TAXI_IN"} & set(f.fir_id)
+    assert f.set_index("fir_id").loc["EBURUIR", "flights"] == 2
+
+
+def test_sequence_match_counts_all_flights(con):
+    f = data.ANSWERS["fir_sequence_match"](con).frame.set_index("outcome")
+    assert f.flights.sum() == 3 and f.loc["different", "flights"] == 1
+
+
+def test_samples_are_whole_flights(con):
+    for name in ("sample_points_actual", "sample_points_filed", "sample_firs_actual", "sample_auas_actual"):
+        f = data.ANSWERS[name](con).frame
+        assert len(f) > 0
+        for _, g in f.groupby("ectrl_id"):
+            assert list(g.seq) == list(range(g.seq.min(), g.seq.max() + 1))
+
+
+def test_traffic_density_above_fl100(con):
+    f = data.ANSWERS["traffic_density"](con).frame
+    assert f.points.sum() == 5  # flight 1: FL200, 370, 200; flight 2: FL350, 300
+
+
+def test_path_length_diff(con):
+    f = data.ANSWERS["path_length_diff"](con).frame
+    assert f.flights.sum() == 3 and f.pct.between(-10, 20).all()
+
+
+def test_aua_traffic_excludes_unknown(con):
+    assert "ATC_UNK" not in set(data.ANSWERS["aua_traffic"](con).frame.aua_id)
+    share = data.ANSWERS["aua_unknown_share"](con).frame.share.iloc[0]
+    assert abs(share - 1 / 3) < 1e-9
+
+
+def test_taxi_times(con):
+    f = data.ANSWERS["taxi_times"](con).frame.set_index("kind")
+    assert f.loc["out", "median_min"] == 5
+
+
+def test_fir_hourly_top(con):
+    f = data.ANSWERS["fir_hourly"](con).frame
+    assert set(f.columns) == {"fir_id", "hour", "flights"} and len(f) > 0

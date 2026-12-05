@@ -188,6 +188,120 @@ def _dataset_sizes_sql() -> str:
 SQL["dataset_sizes"] = _dataset_sizes_sql()
 
 
+def _whole_flights(table: str, rows: int = 200) -> str:
+    """Every row of the first flights (by hash of their id) until `rows` are reached."""
+    return f"""
+WITH ids AS (
+  SELECT ectrl_id, count(*) AS n FROM {table} GROUP BY ectrl_id
+), pick AS (
+  SELECT ectrl_id,
+         sum(n) OVER (ORDER BY hash(ectrl_id), ectrl_id ROWS UNBOUNDED PRECEDING) - n AS before
+  FROM ids
+)
+SELECT t.* FROM {table} t JOIN pick USING (ectrl_id)
+WHERE pick.before < {rows}
+ORDER BY t.ectrl_id, t.seq
+"""
+
+
+for _t in ("points_actual", "points_filed", "firs_actual", "auas_actual"):
+    SQL[f"sample_{_t}"] = _whole_flights(_t)
+
+SQL["traffic_density"] = """
+SELECT floor(lat * 2) / 2 AS lat_bin, floor(lon * 2) / 2 AS lon_bin, count(*) AS points
+FROM points_actual
+WHERE fl >= 100 AND lat BETWEEN 25 AND 72 AND lon BETWEEN -30 AND 45
+GROUP BY ALL
+"""
+
+SQL["path_length_diff"] = f"""
+WITH legs AS (
+  SELECT 'filed' AS kind, ectrl_id, lat, lon,
+         lag(lat) OVER w AS prev_lat, lag(lon) OVER w AS prev_lon
+  FROM points_filed WINDOW w AS (PARTITION BY ectrl_id ORDER BY seq)
+  UNION ALL
+  SELECT 'actual', ectrl_id, lat, lon,
+         lag(lat) OVER w, lag(lon) OVER w
+  FROM points_actual WINDOW w AS (PARTITION BY ectrl_id ORDER BY seq)
+), lengths AS (
+  SELECT ectrl_id,
+         sum(nm) FILTER (WHERE kind = 'filed') AS filed_nm,
+         sum(nm) FILTER (WHERE kind = 'actual') AS actual_nm
+  FROM (SELECT kind, ectrl_id, {_gc('prev_lat', 'prev_lon', 'lat', 'lon')} AS nm
+        FROM legs WHERE prev_lat IS NOT NULL)
+  GROUP BY ectrl_id
+)
+SELECT CAST(round(least(greatest(100 * (actual_nm / filed_nm - 1), -10), 20)) AS INTEGER) AS pct,
+       count(*) AS flights
+FROM lengths
+WHERE filed_nm > 0 AND actual_nm > 0
+GROUP BY pct
+ORDER BY pct
+"""
+
+SQL["fir_traffic"] = """
+SELECT fir_id, count(DISTINCT ectrl_id) AS flights,
+       sum(epoch(exit_time - entry_time)) / 3600 AS hours
+FROM firs_actual
+WHERE fir_id NOT IN ('TAXI_OUT', 'TAXI_IN')
+GROUP BY fir_id
+ORDER BY flights DESC
+"""
+
+SQL["fir_hourly"] = """
+WITH top AS (
+  SELECT fir_id FROM firs_actual
+  WHERE fir_id NOT IN ('TAXI_OUT', 'TAXI_IN')
+  GROUP BY fir_id ORDER BY count(DISTINCT ectrl_id) DESC LIMIT 15
+)
+SELECT fir_id, hour(entry_time) AS hour, count(*) AS flights
+FROM firs_actual JOIN top USING (fir_id)
+GROUP BY ALL
+ORDER BY fir_id, hour
+"""
+
+SQL["fir_sequence_match"] = """
+WITH filed AS (
+  SELECT ectrl_id, string_agg(fir_id, ' > ' ORDER BY seq) AS path
+  FROM firs_filed WHERE fir_id NOT IN ('TAXI_OUT', 'TAXI_IN') GROUP BY ectrl_id
+), actual AS (
+  SELECT ectrl_id, string_agg(fir_id, ' > ' ORDER BY seq) AS path
+  FROM firs_actual WHERE fir_id NOT IN ('TAXI_OUT', 'TAXI_IN') GROUP BY ectrl_id
+)
+SELECT CASE WHEN filed.path IS NOT DISTINCT FROM actual.path THEN 'same' ELSE 'different' END AS outcome,
+       count(*) AS flights
+FROM filed FULL JOIN actual USING (ectrl_id)
+GROUP BY outcome
+ORDER BY outcome DESC
+"""
+
+SQL["aua_traffic"] = """
+SELECT aua_id, count(DISTINCT ectrl_id) AS flights,
+       sum(epoch(exit_time - entry_time)) / 3600 AS hours
+FROM auas_actual
+WHERE aua_id <> 'ATC_UNK'
+GROUP BY aua_id
+ORDER BY flights DESC
+LIMIT 20
+"""
+
+SQL["aua_unknown_share"] = """
+SELECT count(DISTINCT ectrl_id) FILTER (WHERE aua_id = 'ATC_UNK')
+       / count(DISTINCT ectrl_id) AS share
+FROM auas_actual
+"""
+
+SQL["taxi_times"] = """
+SELECT CASE fir_id WHEN 'TAXI_OUT' THEN 'out' ELSE 'in' END AS kind,
+       median(epoch(exit_time - entry_time) / 60) AS median_min,
+       quantile_cont(epoch(exit_time - entry_time) / 60, 0.9) AS p90_min
+FROM firs_actual
+WHERE fir_id IN ('TAXI_OUT', 'TAXI_IN')
+GROUP BY kind
+ORDER BY kind DESC
+"""
+
+
 def _from_sql(name: str) -> Callable[[duckdb.DuckDBPyConnection], Result]:
     def run(con):
         return answer(con, SQL[name])
