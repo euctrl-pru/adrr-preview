@@ -216,8 +216,8 @@ ORDER BY t.ectrl_id, t.seq
 for _t in ("points_actual", "points_filed", "firs_actual", "auas_actual"):
     SQL[f"sample_{_t}"] = _whole_flights(_t)
 
-#: H3 resolution for the traffic map: hexagons of about 250 km² (edge ≈ 10 km).
-H3_RES = 5
+#: H3 resolution for the traffic map: hexagons of about 1,770 km² (edge ≈ 26 km).
+H3_RES = 4
 
 SQL["traffic_h3"] = f"""
 -- needs DuckDB's community h3 extension: INSTALL h3 FROM community; LOAD h3;
@@ -227,7 +227,7 @@ WITH cells AS (
   WHERE fl >= 100 AND lat BETWEEN 25 AND 72 AND lon BETWEEN -30 AND 45
   GROUP BY h3
 )
-SELECT h3_h3_to_string(h3) AS cell, points
+SELECT h3_h3_to_string(h3) AS cell, points, h3_cell_to_boundary_wkt(h3) AS boundary
 FROM cells
 ORDER BY points DESC
 """

@@ -1,6 +1,6 @@
 """The opening animation: one day of flights over Europe, replayed in the browser.
 
-A self-contained page for `st.components.v1.html`: deck.gl's TripsLayer on a
+A self-contained page, served from Streamlit's static folder: deck.gl's TripsLayer on a
 dark MapLibre basemap, a UTC clock, and a running count of flights in the air.
 Needs internet for the libraries and the basemap tiles.
 """

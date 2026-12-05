@@ -62,33 +62,6 @@ def test_fir_outlines_filters_layer():
     assert list(fig.data[0].locations) == ["LFFFUIR"]
 
 
-def test_traffic_3d_extrudes_h3_cells():
-    from adrr_explorer import deck
-    f = pd.DataFrame(dict(cell=["841fa45ffffffff", "841fa47ffffffff"], points=[100, 10000]))
-    d = deck.traffic_3d(f)
-    layer = d.layers[0]
-    assert layer.type == "H3HexagonLayer" and layer.extruded
-    assert d.initial_view_state.pitch > 30
-    elevations = [r["elevation"] for r in layer.data]
-    assert elevations == sorted(elevations) and elevations[0] < elevations[1]  # more points, taller
-
-
-def test_flight_3d_altitude():
-    from adrr_explorer import deck
-    d = deck.flight_3d(_pts(["filed", "actual"]))
-    paths = [lay for lay in d.layers if lay.type == "PathLayer"]
-    assert len(paths) == 2
-    actual = next(lay for lay in paths if lay.id == "actual")
-    path = actual.data[0]["path"]
-    assert path[1][2] == 350 * 100 * 0.3048 * deck.ALTITUDE_EXAGGERATION
-
-
-def test_flight_3d_one_side():
-    from adrr_explorer import deck
-    d = deck.flight_3d(_pts(["actual"]))
-    assert [lay.id for lay in d.layers if lay.type == "PathLayer"] == ["actual"]
-
-
 def test_heat_follows_given_row_order():
     f = pd.DataFrame(dict(hour=[0, 0], fir_id=["AAAA", "ZZZZ"], flights=[1, 9]))
     fig = charts.heat(f, "hour", "fir_id", "flights", "entries", y_order=["ZZZZ", "AAAA"])
@@ -111,19 +84,10 @@ def test_weekday_facts():
     assert flights.busy_hours(f) == (4, 20)
 
 
-def test_traffic_3d_single_point_cells():
-    import warnings
-    from adrr_explorer import deck
-    with warnings.catch_warnings():
-        warnings.simplefilter("error")
-        d = deck.traffic_3d(pd.DataFrame(dict(cell=["841fa45ffffffff"], points=[1])))
-    assert d.layers[0].data[0]["r"] >= 0
-
-
-def test_flight_3d_curtain_under_flown_path():
-    from adrr_explorer import deck
-    d = deck.flight_3d(_pts(["filed", "actual"]))
-    curtain = next(lay for lay in d.layers if lay.id == "curtain")
-    assert curtain.type == "LineLayer" and len(curtain.data) == 2
-    top = curtain.data[1]
-    assert top["from"][2] == 0 and top["to"][2] == 350 * 100 * 0.3048 * deck.ALTITUDE_EXAGGERATION
+def test_h3_map_one_feature_per_cell():
+    f = pd.DataFrame(dict(cell=["841fa45ffffffff"], points=[100],
+                          boundary=["POLYGON ((4.1 50.1, 4.3 50.2, 4.2 50.4, 4.1 50.1))"]))
+    fig = charts.h3_map(f)
+    assert fig.data[0].type == "choroplethmap" and list(fig.data[0].locations) == ["841fa45ffffffff"]
+    ring = fig.data[0].geojson["features"][0]["geometry"]["coordinates"][0]
+    assert ring[0] == [4.1, 50.1] and ring[0] == ring[-1]

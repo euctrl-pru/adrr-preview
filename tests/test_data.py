@@ -202,8 +202,10 @@ def test_day_trips_shape(con):
     assert all(len(pt) == 2 for pt in trip["p"])
 
 
-def test_traffic_h3_has_no_boundaries(con):
-    assert "boundary" not in data.ANSWERS["traffic_h3"](con).frame.columns
+def test_traffic_h3_has_boundaries_at_res_4(con):
+    f = data.ANSWERS["traffic_h3"](con).frame
+    assert f.boundary.str.startswith("POLYGON").all()
+    assert data.H3_RES == 4
 
 
 def test_day_trips_skip_points_without_position(month_dir):

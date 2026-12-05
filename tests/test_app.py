@@ -44,8 +44,8 @@ def test_preview_config_has_help():
 def test_trajectories_renders(built_cache):
     at = run_step("trajectories")
     assert not at.exception
-    assert at.selectbox and len(at.get("plotly_chart")) >= 3
-    assert len(at.get("deck_gl_json_chart")) == 2
+    assert at.selectbox and len(at.get("plotly_chart")) >= 4
+    assert not at.get("deck_gl_json_chart")
 
 
 def test_airspaces_renders(built_cache):
