@@ -76,6 +76,7 @@ def html(trips: dict, start_hour: int = 4) -> str:
   <button id="play">Pause</button>
   <button data-speed="1">1×</button>
   <button data-speed="3" class="on">3×</button>
+  <button id="full" title="Full screen (Esc to leave)">⛶ Full screen</button>
 </div>
 <script>
 const DATA = {payload};
@@ -116,6 +117,18 @@ requestAnimationFrame(frame);
 document.getElementById('play').onclick = e => {{
   playing = !playing; e.target.textContent = playing ? 'Pause' : 'Play';
 }};
+// Full screen: the frame allows it. Should a browser refuse, open the page in
+// its own tab instead.
+const fullBtn = document.getElementById('full');
+fullBtn.onclick = () => {{
+  if (document.fullscreenElement) {{ document.exitFullscreen(); return; }}
+  const el = document.documentElement;
+  if (el.requestFullscreen) el.requestFullscreen().catch(() => window.open(location.href, '_blank'));
+  else window.open(location.href, '_blank');
+}};
+document.addEventListener('fullscreenchange', () => {{
+  fullBtn.textContent = document.fullscreenElement ? 'Exit full screen' : '⛶ Full screen';
+}});
 document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => {{
   speed = +b.dataset.speed;
   document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b));

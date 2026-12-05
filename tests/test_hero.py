@@ -41,3 +41,8 @@ def test_replay_starts_at_3x():
     assert "speed = 3," in page
     assert '<button data-speed="3" class="on">3×</button>' in page
     assert '<button data-speed="1">1×</button>' in page
+
+
+def test_replay_has_a_fullscreen_button():
+    page = hero.html(TRIPS)
+    assert 'id="full"' in page and "requestFullscreen" in page and "exitFullscreen" in page
