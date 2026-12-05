@@ -11,3 +11,8 @@ def test_segment_colours_cover_all_segments():
         "Mainline", "Lowcost", "Regional Aircraft", "Business Aviation",
         "Charter", "All-Cargo", "Other Types"}
     assert style.SEGMENT_COLOUR["Other Types"] == style.NEUTRAL
+
+
+def test_page_css_enlarges_top_bar_logo():
+    css = style.page_css()
+    assert "stHeaderLogo" in css or "stLogo" in css

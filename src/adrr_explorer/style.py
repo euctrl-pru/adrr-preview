@@ -97,6 +97,9 @@ def page_css() -> str:
   .st-key-tip p {{ margin-bottom: 0; }}
   .st-key-tip a {{ padding-left: 0; }}
   .st-key-tip a p {{ font-weight: 600; }}
+  /* The EUROCONTROL | ADRR lockup is wide and carries small lettering: at
+     Streamlit's largest logo size it cannot be read, so it gets more height. */
+  [data-testid="stHeaderLogo"], [data-testid="stLogo"] {{ height: 2.9rem; max-width: 15rem; }}
   h2 {{ margin-top: 1.6rem; }}
   h3 {{ margin-top: 1.2rem; }}
 </style>

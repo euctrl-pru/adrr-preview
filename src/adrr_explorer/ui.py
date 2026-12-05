@@ -19,6 +19,19 @@ STEPS = [
 ]
 PAGES: Dict[str, object] = {}
 
+#: The logo files, drawn by scripts/make_logo.py: the EUROCONTROL | ADRR lockup for
+#: the top bar, the round ADRR badge for the browser tab.
+ASSETS = Path(__file__).resolve().parent / "assets"
+LOGO = ASSETS / "adrr-lockup-light.png"
+MARK = ASSETS / "adrr-mark.png"
+
+
+def logo() -> None:
+    """The lockup at the left of the step menu. The app is set to the light theme,
+    so the light version is the one that stands out."""
+    st.logo(str(LOGO), size="large")
+
+
 SOURCE = ("Source: EUROCONTROL R&D Data Archive (ADRR). "
           "Aggregates and small samples of one month; the full archive is "
           "available to researchers from EUROCONTROL.")
@@ -68,6 +81,7 @@ def header(key: str, lead: str) -> None:
     """The step's number, title and lead, and the month it shows."""
     index = [k for k, _, _ in STEPS].index(key)
     st.markdown(style.page_css(), unsafe_allow_html=True)
+    logo()
     left, right = st.columns([4, 1])
     with left:
         st.markdown(f"<div class='ex-step'>Step {index + 1} of {len(STEPS)}</div>",
