@@ -1,0 +1,229 @@
+"""Every answer the tour shows, as SQL over the views of `files.connect`.
+
+Each answer is a query a reader can copy: the app shows it under its chart.
+"""
+
+from dataclasses import dataclass
+from typing import Callable, Dict
+
+import duckdb
+import pandas as pd
+
+from adrr_explorer import files
+
+
+@dataclass
+class Result:
+    frame: pd.DataFrame
+    sql: str
+
+
+def answer(con: duckdb.DuckDBPyConnection, sql: str) -> Result:
+    return Result(con.execute(sql).df(), sql.strip())
+
+
+#: Europe, roughly: where maps are drawn and example flights are picked.
+EUROPE = dict(lat_min=34, lat_max=72, lon_min=-25, lon_max=45)
+
+#: Great-circle distance in NM between two positions, as a SQL expression.
+def _gc(lat1, lon1, lat2, lon2) -> str:
+    return (f"2 * 3440.065 * asin(sqrt(pow(sin(radians({lat2} - {lat1}) / 2), 2) + "
+            f"cos(radians({lat1})) * cos(radians({lat2})) * "
+            f"pow(sin(radians({lon2} - {lon1}) / 2), 2)))")
+
+
+SQL: Dict[str, str] = {}
+
+SQL["month_numbers"] = """
+SELECT
+  (SELECT count(*) FROM flights) AS flights,
+  (SELECT count(DISTINCT a) FROM (SELECT adep AS a FROM flights
+                                  UNION SELECT ades FROM flights)
+   WHERE a <> 'ZZZZ') AS airports,
+  (SELECT count(DISTINCT ac_operator) FROM flights WHERE ac_operator <> 'ZZZ') AS operators,
+  (SELECT count(DISTINCT ac_type) FROM flights) AS aircraft_types,
+  (SELECT count(DISTINCT ac_registration) FROM flights) AS registrations,
+  (SELECT count(DISTINCT fir_id) FROM firs_actual
+   WHERE fir_id NOT IN ('TAXI_OUT', 'TAXI_IN')) AS airspaces_crossed
+"""
+
+SQL["daily_flights"] = """
+SELECT CAST(fobt AS DATE) AS day, market_segment, count(*) AS flights
+FROM flights
+GROUP BY ALL
+ORDER BY day, market_segment
+"""
+
+SQL["example_flights"] = f"""
+WITH n AS (
+  SELECT ectrl_id, count(*) AS n_firs
+  FROM firs_actual
+  WHERE fir_id NOT IN ('TAXI_OUT', 'TAXI_IN')
+  GROUP BY ectrl_id
+), candidates AS (
+  SELECT f.*, n.n_firs,
+         row_number() OVER (PARTITION BY market_segment
+                            ORDER BY n.n_firs DESC, f.ectrl_id) AS rank
+  FROM flights f JOIN n USING (ectrl_id)
+  WHERE adep <> ades AND ac_operator <> 'ZZZ'
+    AND market_segment <> 'Other Types'
+    AND adep_lat BETWEEN {EUROPE['lat_min']} AND {EUROPE['lat_max']}
+    AND adep_lon BETWEEN {EUROPE['lon_min']} AND {EUROPE['lon_max']}
+    AND ades_lat BETWEEN {EUROPE['lat_min']} AND {EUROPE['lat_max']}
+    AND ades_lon BETWEEN {EUROPE['lon_min']} AND {EUROPE['lon_max']}
+)
+SELECT ectrl_id, adep, ades, ac_type, ac_operator, market_segment,
+       distance_nm, n_firs,
+       adep || ' → ' || ades || ' · ' || ac_operator || ' ' || ac_type
+         || ' (' || market_segment || ')' AS label
+FROM candidates
+WHERE rank = 1
+ORDER BY n_firs DESC, ectrl_id
+"""
+
+SQL["sample_flights"] = """
+SELECT * FROM flights ORDER BY hash(ectrl_id) LIMIT 200
+"""
+
+SQL["airports"] = """
+WITH dep AS (
+  SELECT adep AS icao, any_value(adep_lat) AS lat, any_value(adep_lon) AS lon,
+         count(*) AS departures
+  FROM flights WHERE adep_lat IS NOT NULL GROUP BY adep
+), arr AS (
+  SELECT ades AS icao, any_value(ades_lat) AS lat, any_value(ades_lon) AS lon,
+         count(*) AS arrivals
+  FROM flights WHERE ades_lat IS NOT NULL GROUP BY ades
+)
+SELECT icao, coalesce(dep.lat, arr.lat) AS lat, coalesce(dep.lon, arr.lon) AS lon,
+       coalesce(departures, 0) AS departures, coalesce(arrivals, 0) AS arrivals
+FROM dep FULL JOIN arr USING (icao)
+ORDER BY departures + arrivals DESC
+"""
+
+SQL["segments"] = """
+SELECT market_segment, count(*) AS flights,
+       count(*) / sum(count(*)) OVER () AS share
+FROM flights
+GROUP BY market_segment
+ORDER BY flights DESC
+"""
+
+SQL["departure_heat"] = """
+SELECT isodow(aobt) - 1 AS weekday, hour(aobt) AS hour, count(*) AS flights
+FROM flights
+GROUP BY ALL
+ORDER BY weekday, hour
+"""
+
+SQL["offblock_delay_hist"] = """
+SELECT CAST(floor(least(greatest(epoch(aobt - fobt) / 60, -30), 120) / 5) * 5 AS INTEGER) AS minutes,
+       count(*) AS flights
+FROM flights
+GROUP BY minutes
+ORDER BY minutes
+"""
+
+
+def _delay_by_segment(actual: str, filed: str) -> str:
+    return f"""
+SELECT market_segment,
+       quantile_cont(delay, 0.25) AS p25,
+       median(delay) AS median,
+       quantile_cont(delay, 0.75) AS p75
+FROM (SELECT market_segment, epoch({actual} - {filed}) / 60 AS delay FROM flights)
+GROUP BY market_segment
+ORDER BY median DESC
+"""
+
+
+SQL["delay_by_segment"] = _delay_by_segment("aobt", "fobt")
+SQL["arrival_delay_by_segment"] = _delay_by_segment("actual_arr", "filed_arr")
+
+SQL["extra_distance"] = f"""
+WITH gc AS (
+  SELECT market_segment, distance_nm,
+         {_gc('adep_lat', 'adep_lon', 'ades_lat', 'ades_lon')} AS great_circle_nm
+  FROM flights
+  WHERE adep_lat IS NOT NULL AND ades_lat IS NOT NULL
+)
+SELECT market_segment, count(*) AS flights,
+       median(100 * (distance_nm / great_circle_nm - 1)) AS median_extra_pct
+FROM gc
+WHERE great_circle_nm >= 50
+GROUP BY market_segment
+ORDER BY median_extra_pct DESC
+"""
+
+SQL["requested_fl_hist"] = """
+SELECT requested_fl // 20 * 20 AS fl, market_segment, count(*) AS flights
+FROM flights
+WHERE requested_fl > 0
+GROUP BY ALL
+ORDER BY fl, market_segment
+"""
+
+SQL["null_counts"] = """
+SELECT 'requested_fl' AS "column", count(*) FILTER (WHERE requested_fl IS NULL) AS nulls FROM flights
+UNION ALL
+SELECT 'ac_registration', count(*) FILTER (WHERE ac_registration IS NULL) FROM flights
+UNION ALL
+SELECT 'adep_lat', count(*) FILTER (WHERE adep_lat IS NULL) FROM flights
+UNION ALL
+SELECT 'zzz_operator', count(*) FILTER (WHERE ac_operator = 'ZZZ') FROM flights
+UNION ALL
+SELECT 'zzzz_aerodrome', count(*) FILTER (WHERE adep = 'ZZZZ' OR ades = 'ZZZZ') FROM flights
+"""
+
+
+def _dataset_sizes_sql() -> str:
+    parts = []
+    for key in files.FLIGHT_FILES + files.REFERENCE_FILES:
+        flights = "count(DISTINCT ectrl_id)" if key in files.FLIGHT_FILES else "NULL"
+        parts.append(f"SELECT '{key}' AS dataset, count(*) AS rows, "
+                     f"{flights} AS flights FROM {key}")
+    return "\nUNION ALL\n".join(parts)
+
+
+SQL["dataset_sizes"] = _dataset_sizes_sql()
+
+
+def _from_sql(name: str) -> Callable[[duckdb.DuckDBPyConnection], Result]:
+    def run(con):
+        return answer(con, SQL[name])
+    run.__name__ = name
+    return run
+
+
+#: name -> function(con) -> Result. Everything `build` saves, except per flight.
+ANSWERS: Dict[str, Callable[[duckdb.DuckDBPyConnection], Result]] = {}
+
+
+def register_sql_answers() -> None:
+    for name in SQL:
+        ANSWERS.setdefault(name, _from_sql(name))
+
+
+register_sql_answers()
+
+
+def per_flight(con: duckdb.DuckDBPyConnection, ectrl_id: int) -> Dict[str, Result]:
+    """One flight in every flight file: its row, points, FIR and AUA crossings."""
+    i = int(ectrl_id)
+
+    def both(table: str, cols: str) -> str:
+        return (f"SELECT 'filed' AS kind, {cols} FROM {table}_filed WHERE ectrl_id = {i}\n"
+                f"UNION ALL\n"
+                f"SELECT 'actual' AS kind, {cols} FROM {table}_actual WHERE ectrl_id = {i}\n"
+                f"ORDER BY kind, seq")
+
+    return {
+        "flight": answer(con, f"SELECT * FROM flights WHERE ectrl_id = {i}"),
+        "points": answer(con, both("points", "seq, time_over, fl, lat, lon")),
+        "firs": answer(con, both("firs", "seq, fir_id, entry_time, exit_time")),
+        "auas": answer(con, both("auas", "seq, aua_id, entry_time, exit_time")),
+    }
+
+
+#: name -> function(con) -> JSON-able object, saved with `cache.save_json`.
+JSON_ANSWERS: Dict[str, Callable[[duckdb.DuckDBPyConnection], object]] = {}

@@ -31,3 +31,11 @@ def test_views_rename_and_parse(con):
 def test_unknown_aerodrome_position_is_null(con):
     lat, lon, rfl = con.execute("select adep_lat, adep_lon, requested_fl from flights where ectrl_id=3").fetchone()
     assert lat is None and lon is None and rfl is None
+
+
+def test_connect_with_staging_reads_parquet(month_dir, tmp_path):
+    paths = files.month_files(month_dir.parent, "202509")
+    con = files.connect(paths, tmp_path / "stage")
+    assert (tmp_path / "stage" / "FIR_2509.parquet").exists()
+    assert con.execute("select count(*) from flights").fetchone()[0] == 3
+    assert "read_csv('Flights_" in files.VIEW_SQL["flights"]

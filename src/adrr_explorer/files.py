@@ -2,7 +2,7 @@
 
 import re
 from pathlib import Path
-from typing import Dict
+from typing import Dict, Optional
 
 import duckdb
 
@@ -62,6 +62,8 @@ def _select(key: str) -> str:
             pre = c.name[:4]
             expr = (f'CASE WHEN "{pre.upper()} Latitude" = 0 AND "{pre.upper()} Longitude" = 0 '
                     f"THEN NULL ELSE {src} END")
+        elif c.type == "string":
+            expr = f"nullif({src}, '')"
         else:
             expr = src
         out.append(f"{expr} AS {c.name}")
@@ -74,11 +76,28 @@ def view_sql(key: str, path: Path) -> str:
             f"FROM read_csv('{path.name}', header = true, columns = {{{cols}}})")
 
 
-def connect(paths: Dict[str, Path]) -> duckdb.DuckDBPyConnection:
-    """An in-memory connection with one view per dataset."""
+def connect(paths: Dict[str, Path], staging: Optional[Path] = None) -> duckdb.DuckDBPyConnection:
+    """An in-memory connection with one view per dataset.
+
+    With *staging*, each file is first converted once to parquet there and the
+    view reads the parquet: the month's big files are then scanned in seconds,
+    not minutes. `VIEW_SQL` always holds the CSV version, which is what a reader
+    would run.
+    """
     con = duckdb.connect()
     for key, path in paths.items():
         sql = view_sql(key, path)
         VIEW_SQL[key] = sql
-        con.execute(sql.replace(f"read_csv('{path.name}'", f"read_csv('{path}'"))
+        csv_sql = sql.replace(f"read_csv('{path.name}'", f"read_csv('{path}'")
+        if staging is None:
+            con.execute(csv_sql)
+            continue
+        staging.mkdir(parents=True, exist_ok=True)
+        pq = staging / (path.name.removesuffix(".csv.gz") + ".parquet")
+        if not pq.exists() or pq.stat().st_mtime < path.stat().st_mtime:
+            body = csv_sql.split(" AS\n", 1)[1]
+            tmp = pq.with_suffix(".part")
+            con.execute(f"COPY ({body}) TO '{tmp}' (FORMAT parquet)")
+            tmp.replace(pq)
+        con.execute(f"CREATE VIEW {key} AS SELECT * FROM read_parquet('{pq}')")
     return con
