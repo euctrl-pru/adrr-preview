@@ -63,9 +63,10 @@ def render() -> None:
 
     ui.question("When are they busy?")
     hourly = ui.ask("fir_hourly")
-    ui.chart(charts.heat(hourly.frame, "hour", "fir_id", "flights", "entries"),
+    ui.chart(charts.heat(hourly.frame, "hour", "fir_id", "flights", "entries",
+                         y_order=list(traffic.frame["fir_id"])),
              hourly, "fir_heat",
-             "Entries per hour of the day (UTC), the 15 busiest airspaces, whole month.")
+             "Entries per hour of the day (UTC), the 15 busiest airspaces, busiest on top, whole month.")
 
     ui.question("Do flights cross the FIRs they filed?")
     match = ui.ask("fir_sequence_match")

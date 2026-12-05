@@ -35,7 +35,8 @@ def _points(kind: str, what: str) -> Dataset:
         f"points_{kind.lower()}", f"Flight Points {kind}",
         f"Flight_Points_{kind}_YYYYMMDD_YYYYMMDD.csv.gz",
         f"a point of the {what}",
-        f"The {what}: a sequence of 4D points (time, flight level, position) per flight.",
+        "Each flight's path as ordered 4D points: time, flight level, latitude, "
+        "longitude. About 40 points per flight.",
         (_ID,
          Column("Sequence Number", "seq", "integer", "", "Order of the point along the flight, from 0."),
          Column("Time Over", "time_over", "timestamp", "UTC", "Time the flight passes the point (UTC)."),
@@ -62,7 +63,8 @@ def _crossings(kind: str, family: str) -> Dataset:
         f"{family.lower()}s_{kind.lower()}", f"Flight {family}s {kind}",
         f"Flight_{family}s_{kind}_YYYYMMDD_YYYYMMDD.csv.gz",
         f"one {what}, {planned}",
-        f"Every {what} of a flight, {planned}, with entry and exit times.",
+        "The airspaces a flight passes through, in order, with the time it enters "
+        "and leaves each.",
         (_ID,
          Column("Sequence Number", "seq", "integer", "", seq_help),
          id_col,
@@ -83,8 +85,8 @@ def _airport(prefix: str, word: str):
 
 _FLIGHTS = Dataset(
     "flights", "Flights", "Flights_YYYYMMDD_YYYYMMDD.csv.gz", "one flight",
-    "One row per IFR flight: where from and to, which aircraft and operator, "
-    "planned and actual times.",
+    "Where from and to, which aircraft and operator, the market segment, and the "
+    "filed and actual times.",
     (_ID, *_airport("ADEP", "Departure"), *_airport("ADES", "Destination"),
      Column("FILED OFF BLOCK TIME", "fobt", "timestamp", "UTC", "Off-block time in the last filed flight plan (UTC)."),
      Column("FILED ARRIVAL TIME", "filed_arr", "timestamp", "UTC", "Arrival time in the last filed flight plan (UTC)."),
@@ -103,7 +105,7 @@ _FLIGHTS = Dataset(
 
 _FIR = Dataset(
     "fir", "FIR", "FIR_<cycle>.csv.gz", "one vertex of a FIR/UIR boundary",
-    "The boundary polygons of every FIR and UIR, for one AIRAC cycle.",
+    "Each airspace's vertices in order make its boundary polygon, with its vertical limits.",
     (Column("Airspace ID", "airspace_id", "string", "", "FIR or UIR code. It matches FIR ID in the crossing files."),
      Column("Min Flight Level", "min_fl", "integer", "FL", "Lower vertical limit, flight level."),
      Column("Max Flight Level", "max_fl", "integer", "FL", "Upper vertical limit, flight level. 999 means unlimited."),
@@ -113,7 +115,7 @@ _FIR = Dataset(
 
 _ROUTE = Dataset(
     "route", "Route", "Route_<cycle>.csv.gz", "one point of an ATS route",
-    "The ATS route network (airways) for one AIRAC cycle, as ordered points.",
+    "Each airway's points in order draw the route network.",
     (Column("Route ID", "route_id", "string", "", "ATS route designator, e.g. UL851."),
      Column("Sequence Number", "seq", "integer", "", "Order of the point along the route."),
      Column("Latitude", "lat", "double", "°", "Latitude of the point, decimal degrees."),
@@ -121,7 +123,7 @@ _ROUTE = Dataset(
 
 _AIRAC = Dataset(
     "airac", "AIRAC", "AIRAC_<cycle>.csv.gz", "one AIRAC cycle",
-    "The AIRAC cycles the reference files belong to, with their validity dates.",
+    "The dates each cycle is in force.",
     (Column("External ID", "cycle", "integer", "", "AIRAC cycle, YYNN (year, cycle number 01–13)."),
      Column("Date From", "date_from", "date", "", "First day the cycle is in force."),
      Column("Date To", "date_to", "date", "", "Last day the cycle is in force.")))

@@ -30,12 +30,12 @@ def render() -> None:
                "Drawn: those over Europe. Hover one for its vertical limits.")
     ui.preview("fir", ui.ask("sample_fir"), height=260)
     with st.container(key="tip"):
-        st.markdown("💡 **Tip:** `FIR ID` in the crossing files is `Airspace ID` here. "
-                    "Join them to put each crossing on the map:")
-        st.code("SELECT c.ectrl_id, c.fir_id, f.min_fl, f.max_fl\n"
-                "FROM firs_actual c\n"
-                "JOIN (SELECT DISTINCT airspace_id, min_fl, max_fl FROM fir) f\n"
-                "  ON f.airspace_id = c.fir_id", language="sql")
+        st.markdown("💡 **Tip:** FIR ID in the crossing files is Airspace ID here. "
+                    "Join them to put each crossing on the map.")
+    st.code("SELECT c.ectrl_id, c.fir_id, f.min_fl, f.max_fl\n"
+            "FROM firs_actual c\n"
+            "JOIN (SELECT DISTINCT airspace_id, min_fl, max_fl FROM fir) f\n"
+            "  ON f.airspace_id = c.fir_id", language="sql")
 
     st.header("Route network")
     ui.dataset_intro("route")

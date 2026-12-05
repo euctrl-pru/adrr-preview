@@ -12,7 +12,7 @@ _FAMILIES = [
     ("Trajectories", "points_filed · points_actual",
      "<b>One row is one point</b> of a flight's 4D path: time, flight level, "
      "position. Filed and flown, about 40 points per flight."),
-    ("Airspace crossings", "firs_* · auas_*",
+    ("Airspace crossings", "firs_&#42; · auas_&#42;",
      "<b>One row is one airspace entered</b>: a FIR or an ATC unit's airspace, "
      "with entry and exit time. Filed and flown."),
     ("Reference data", "fir · route · airac",

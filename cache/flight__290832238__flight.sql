@@ -1,0 +1,1 @@
+SELECT * FROM flights WHERE ectrl_id = 290832238

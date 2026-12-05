@@ -60,3 +60,15 @@ def test_fir_outlines_filters_layer():
         for i in ("EHAAFIR", "LFFFUIR")]}
     fig = charts.fir_outlines(geo, upper=True)
     assert list(fig.data[0].locations) == ["LFFFUIR"]
+
+
+def test_density_map_draws_cells():
+    f = pd.DataFrame(dict(lat_bin=[50.0, 50.5], lon_bin=[4.0, 4.5], points=[10, 1000]))
+    fig = charts.density_map(f)
+    assert fig.data[0].type == "scattermap"
+
+
+def test_heat_follows_given_row_order():
+    f = pd.DataFrame(dict(hour=[0, 0], fir_id=["AAAA", "ZZZZ"], flights=[1, 9]))
+    fig = charts.heat(f, "hour", "fir_id", "flights", "entries", y_order=["ZZZZ", "AAAA"])
+    assert list(fig.data[0].y) == ["ZZZZ", "AAAA"]

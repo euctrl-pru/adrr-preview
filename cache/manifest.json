@@ -1,0 +1,260 @@
+{
+ "month": "202509",
+ "built_at": "2026-12-05T18:29:46+00:00",
+ "fir_cycle": "2509",
+ "route_cycle": "2509",
+ "files": {
+  "flights": "Flights_20250901_20250930.csv.gz",
+  "points_filed": "Flight_Points_Filed_20250901_20250930.csv.gz",
+  "points_actual": "Flight_Points_Actual_20250901_20250930.csv.gz",
+  "firs_filed": "Flight_FIRs_Filed_20250901_20250930.csv.gz",
+  "firs_actual": "Flight_FIRs_Actual_20250901_20250930.csv.gz",
+  "auas_filed": "Flight_AUAs_Filed_20250901_20250930.csv.gz",
+  "auas_actual": "Flight_AUAs_Actual_20250901_20250930.csv.gz",
+  "fir": "FIR_2509.csv.gz",
+  "route": "Route_2509.csv.gz",
+  "airac": "AIRAC_2509.csv.gz"
+ },
+ "views": {
+  "flights": "CREATE VIEW flights AS\nSELECT \"ECTRL ID\" AS ectrl_id,\n       nullif(\"ADEP\", '') AS adep,\n       CASE WHEN \"ADEP Latitude\" = 0 AND \"ADEP Longitude\" = 0 THEN NULL ELSE \"ADEP Latitude\" END AS adep_lat,\n       CASE WHEN \"ADEP Latitude\" = 0 AND \"ADEP Longitude\" = 0 THEN NULL ELSE \"ADEP Longitude\" END AS adep_lon,\n       nullif(\"ADES\", '') AS ades,\n       CASE WHEN \"ADES Latitude\" = 0 AND \"ADES Longitude\" = 0 THEN NULL ELSE \"ADES Latitude\" END AS ades_lat,\n       CASE WHEN \"ADES Latitude\" = 0 AND \"ADES Longitude\" = 0 THEN NULL ELSE \"ADES Longitude\" END AS ades_lon,\n       strptime(\"FILED OFF BLOCK TIME\", '%d-%m-%Y %H:%M:%S') AS fobt,\n       strptime(\"FILED ARRIVAL TIME\", '%d-%m-%Y %H:%M:%S') AS filed_arr,\n       strptime(\"ACTUAL OFF BLOCK TIME\", '%d-%m-%Y %H:%M:%S') AS aobt,\n       strptime(\"ACTUAL ARRIVAL TIME\", '%d-%m-%Y %H:%M:%S') AS actual_arr,\n       nullif(\"AC Type\", '') AS ac_type,\n       nullif(\"AC Operator\", '') AS ac_operator,\n       nullif(\"AC Registration\", '') AS ac_registration,\n       nullif(\"ICAO Flight Type\", '') AS flight_type,\n       nullif(\"STATFOR Market Segment\", '') AS market_segment,\n       \"Requested FL\" AS requested_fl,\n       \"Actual Distance Flown (nm)\" AS distance_nm\nFROM read_csv('Flights_20250901_20250930.csv.gz', header = true, columns = {'ECTRL ID': 'BIGINT', 'ADEP': 'VARCHAR', 'ADEP Latitude': 'DOUBLE', 'ADEP Longitude': 'DOUBLE', 'ADES': 'VARCHAR', 'ADES Latitude': 'DOUBLE', 'ADES Longitude': 'DOUBLE', 'FILED OFF BLOCK TIME': 'VARCHAR', 'FILED ARRIVAL TIME': 'VARCHAR', 'ACTUAL OFF BLOCK TIME': 'VARCHAR', 'ACTUAL ARRIVAL TIME': 'VARCHAR', 'AC Type': 'VARCHAR', 'AC Operator': 'VARCHAR', 'AC Registration': 'VARCHAR', 'ICAO Flight Type': 'VARCHAR', 'STATFOR Market Segment': 'VARCHAR', 'Requested FL': 'BIGINT', 'Actual Distance Flown (nm)': 'BIGINT'})",
+  "points_filed": "CREATE VIEW points_filed AS\nSELECT \"ECTRL ID\" AS ectrl_id,\n       \"Sequence Number\" AS seq,\n       strptime(\"Time Over\", '%d-%m-%Y %H:%M:%S') AS time_over,\n       \"Flight Level\" AS fl,\n       \"Latitude\" AS lat,\n       \"Longitude\" AS lon\nFROM read_csv('Flight_Points_Filed_20250901_20250930.csv.gz', header = true, columns = {'ECTRL ID': 'BIGINT', 'Sequence Number': 'BIGINT', 'Time Over': 'VARCHAR', 'Flight Level': 'BIGINT', 'Latitude': 'DOUBLE', 'Longitude': 'DOUBLE'})",
+  "points_actual": "CREATE VIEW points_actual AS\nSELECT \"ECTRL ID\" AS ectrl_id,\n       \"Sequence Number\" AS seq,\n       strptime(\"Time Over\", '%d-%m-%Y %H:%M:%S') AS time_over,\n       \"Flight Level\" AS fl,\n       \"Latitude\" AS lat,\n       \"Longitude\" AS lon\nFROM read_csv('Flight_Points_Actual_20250901_20250930.csv.gz', header = true, columns = {'ECTRL ID': 'BIGINT', 'Sequence Number': 'BIGINT', 'Time Over': 'VARCHAR', 'Flight Level': 'BIGINT', 'Latitude': 'DOUBLE', 'Longitude': 'DOUBLE'})",
+  "firs_filed": "CREATE VIEW firs_filed AS\nSELECT \"ECTRL ID\" AS ectrl_id,\n       \"Sequence Number\" AS seq,\n       nullif(\"FIR ID\", '') AS fir_id,\n       strptime(\"Entry Time\", '%d-%m-%Y %H:%M:%S') AS entry_time,\n       strptime(\"Exit Time\", '%d-%m-%Y %H:%M:%S') AS exit_time\nFROM read_csv('Flight_FIRs_Filed_20250901_20250930.csv.gz', header = true, columns = {'ECTRL ID': 'BIGINT', 'Sequence Number': 'BIGINT', 'FIR ID': 'VARCHAR', 'Entry Time': 'VARCHAR', 'Exit Time': 'VARCHAR'})",
+  "firs_actual": "CREATE VIEW firs_actual AS\nSELECT \"ECTRL ID\" AS ectrl_id,\n       \"Sequence Number\" AS seq,\n       nullif(\"FIR ID\", '') AS fir_id,\n       strptime(\"Entry Time\", '%d-%m-%Y %H:%M:%S') AS entry_time,\n       strptime(\"Exit Time\", '%d-%m-%Y %H:%M:%S') AS exit_time\nFROM read_csv('Flight_FIRs_Actual_20250901_20250930.csv.gz', header = true, columns = {'ECTRL ID': 'BIGINT', 'Sequence Number': 'BIGINT', 'FIR ID': 'VARCHAR', 'Entry Time': 'VARCHAR', 'Exit Time': 'VARCHAR'})",
+  "auas_filed": "CREATE VIEW auas_filed AS\nSELECT \"ECTRL ID\" AS ectrl_id,\n       \"Sequence Number\" AS seq,\n       nullif(\"AUA ID\", '') AS aua_id,\n       strptime(\"Entry Time\", '%d-%m-%Y %H:%M:%S') AS entry_time,\n       strptime(\"Exit Time\", '%d-%m-%Y %H:%M:%S') AS exit_time\nFROM read_csv('Flight_AUAs_Filed_20250901_20250930.csv.gz', header = true, columns = {'ECTRL ID': 'BIGINT', 'Sequence Number': 'BIGINT', 'AUA ID': 'VARCHAR', 'Entry Time': 'VARCHAR', 'Exit Time': 'VARCHAR'})",
+  "auas_actual": "CREATE VIEW auas_actual AS\nSELECT \"ECTRL ID\" AS ectrl_id,\n       \"Sequence Number\" AS seq,\n       nullif(\"AUA ID\", '') AS aua_id,\n       strptime(\"Entry Time\", '%d-%m-%Y %H:%M:%S') AS entry_time,\n       strptime(\"Exit Time\", '%d-%m-%Y %H:%M:%S') AS exit_time\nFROM read_csv('Flight_AUAs_Actual_20250901_20250930.csv.gz', header = true, columns = {'ECTRL ID': 'BIGINT', 'Sequence Number': 'BIGINT', 'AUA ID': 'VARCHAR', 'Entry Time': 'VARCHAR', 'Exit Time': 'VARCHAR'})",
+  "fir": "CREATE VIEW fir AS\nSELECT nullif(\"Airspace ID\", '') AS airspace_id,\n       \"Min Flight Level\" AS min_fl,\n       \"Max Flight Level\" AS max_fl,\n       \"Sequence Number\" AS seq,\n       \"Latitude\" AS lat,\n       \"Longitude\" AS lon\nFROM read_csv('FIR_2509.csv.gz', header = true, columns = {'Airspace ID': 'VARCHAR', 'Min Flight Level': 'BIGINT', 'Max Flight Level': 'BIGINT', 'Sequence Number': 'BIGINT', 'Latitude': 'DOUBLE', 'Longitude': 'DOUBLE'})",
+  "route": "CREATE VIEW route AS\nSELECT nullif(\"Route ID\", '') AS route_id,\n       \"Sequence Number\" AS seq,\n       \"Latitude\" AS lat,\n       \"Longitude\" AS lon\nFROM read_csv('Route_2509.csv.gz', header = true, columns = {'Route ID': 'VARCHAR', 'Sequence Number': 'BIGINT', 'Latitude': 'DOUBLE', 'Longitude': 'DOUBLE'})",
+  "airac": "CREATE VIEW airac AS\nSELECT \"External ID\" AS cycle,\n       strptime(\"Date From\", '%d-%b-%y')::DATE AS date_from,\n       strptime(\"Date To\", '%d-%b-%y')::DATE AS date_to\nFROM read_csv('AIRAC_2509.csv.gz', header = true, columns = {'External ID': 'BIGINT', 'Date From': 'VARCHAR', 'Date To': 'VARCHAR'})"
+ },
+ "answers": {
+  "month_numbers": {
+   "file": "month_numbers.parquet",
+   "sql": "SELECT\n  (SELECT count(*) FROM flights) AS flights,\n  (SELECT count(DISTINCT a) FROM (SELECT adep AS a FROM flights\n                                  UNION SELECT ades FROM flights)\n   WHERE a <> 'ZZZZ') AS airports,\n  (SELECT count(DISTINCT ac_operator) FROM flights WHERE ac_operator <> 'ZZZ') AS operators,\n  (SELECT count(DISTINCT ac_type) FROM flights) AS aircraft_types,\n  (SELECT count(DISTINCT ac_registration) FROM flights) AS registrations,\n  (SELECT count(DISTINCT fir_id) FROM firs_actual\n   WHERE fir_id NOT IN ('TAXI_OUT', 'TAXI_IN')) AS airspaces_crossed"
+  },
+  "daily_flights": {
+   "file": "daily_flights.parquet",
+   "sql": "SELECT CAST(fobt AS DATE) AS day, market_segment, count(*) AS flights\nFROM flights\nGROUP BY ALL\nORDER BY day, market_segment"
+  },
+  "example_flights": {
+   "file": "example_flights.parquet",
+   "sql": "WITH n AS (\n  SELECT ectrl_id, count(*) AS n_firs\n  FROM firs_actual\n  WHERE fir_id NOT IN ('TAXI_OUT', 'TAXI_IN')\n  GROUP BY ectrl_id\n), candidates AS (\n  SELECT f.*, n.n_firs,\n         row_number() OVER (PARTITION BY market_segment\n                            ORDER BY n.n_firs DESC, f.ectrl_id) AS rank\n  FROM flights f JOIN n USING (ectrl_id)\n  WHERE adep <> ades AND ac_operator <> 'ZZZ'\n    AND market_segment <> 'Other Types'\n    AND adep_lat BETWEEN 34 AND 72\n    AND adep_lon BETWEEN -25 AND 45\n    AND ades_lat BETWEEN 34 AND 72\n    AND ades_lon BETWEEN -25 AND 45\n)\nSELECT ectrl_id, adep, ades, ac_type, ac_operator, market_segment,\n       distance_nm, n_firs,\n       adep || ' \u2192 ' || ades || ' \u00b7 ' || ac_operator || ' ' || ac_type\n         || ' (' || market_segment || ')' AS label\nFROM candidates\nWHERE rank = 1\nORDER BY n_firs DESC, ectrl_id"
+  },
+  "sample_flights": {
+   "file": "sample_flights.parquet",
+   "sql": "SELECT * FROM flights ORDER BY hash(ectrl_id) LIMIT 200"
+  },
+  "airports": {
+   "file": "airports.parquet",
+   "sql": "WITH dep AS (\n  SELECT adep AS icao, any_value(adep_lat) AS lat, any_value(adep_lon) AS lon,\n         count(*) AS departures\n  FROM flights WHERE adep_lat IS NOT NULL GROUP BY adep\n), arr AS (\n  SELECT ades AS icao, any_value(ades_lat) AS lat, any_value(ades_lon) AS lon,\n         count(*) AS arrivals\n  FROM flights WHERE ades_lat IS NOT NULL GROUP BY ades\n)\nSELECT icao, coalesce(dep.lat, arr.lat) AS lat, coalesce(dep.lon, arr.lon) AS lon,\n       coalesce(departures, 0) AS departures, coalesce(arrivals, 0) AS arrivals\nFROM dep FULL JOIN arr USING (icao)\nORDER BY departures + arrivals DESC"
+  },
+  "segments": {
+   "file": "segments.parquet",
+   "sql": "SELECT market_segment, count(*) AS flights,\n       count(*) / sum(count(*)) OVER () AS share\nFROM flights\nGROUP BY market_segment\nORDER BY flights DESC"
+  },
+  "departure_heat": {
+   "file": "departure_heat.parquet",
+   "sql": "SELECT isodow(aobt) - 1 AS weekday, hour(aobt) AS hour, count(*) AS flights\nFROM flights\nGROUP BY ALL\nORDER BY weekday, hour"
+  },
+  "offblock_delay_hist": {
+   "file": "offblock_delay_hist.parquet",
+   "sql": "SELECT CAST(floor(least(greatest(epoch(aobt - fobt) / 60, -30), 120) / 5) * 5 AS INTEGER) AS minutes,\n       count(*) AS flights\nFROM flights\nGROUP BY minutes\nORDER BY minutes"
+  },
+  "delay_by_segment": {
+   "file": "delay_by_segment.parquet",
+   "sql": "SELECT market_segment,\n       quantile_cont(delay, 0.25) AS p25,\n       median(delay) AS median,\n       quantile_cont(delay, 0.75) AS p75\nFROM (SELECT market_segment, epoch(aobt - fobt) / 60 AS delay FROM flights)\nGROUP BY market_segment\nORDER BY median DESC"
+  },
+  "arrival_delay_by_segment": {
+   "file": "arrival_delay_by_segment.parquet",
+   "sql": "SELECT market_segment,\n       quantile_cont(delay, 0.25) AS p25,\n       median(delay) AS median,\n       quantile_cont(delay, 0.75) AS p75\nFROM (SELECT market_segment, epoch(actual_arr - filed_arr) / 60 AS delay FROM flights)\nGROUP BY market_segment\nORDER BY median DESC"
+  },
+  "extra_distance": {
+   "file": "extra_distance.parquet",
+   "sql": "WITH gc AS (\n  SELECT market_segment, distance_nm,\n         2 * 3440.065 * asin(sqrt(pow(sin(radians(ades_lat - adep_lat) / 2), 2) + cos(radians(adep_lat)) * cos(radians(ades_lat)) * pow(sin(radians(ades_lon - adep_lon) / 2), 2))) AS great_circle_nm\n  FROM flights\n  WHERE adep_lat IS NOT NULL AND ades_lat IS NOT NULL\n)\nSELECT market_segment, count(*) AS flights,\n       median(100 * (distance_nm / great_circle_nm - 1)) AS median_extra_pct\nFROM gc\nWHERE great_circle_nm >= 50\nGROUP BY market_segment\nORDER BY median_extra_pct DESC"
+  },
+  "requested_fl_hist": {
+   "file": "requested_fl_hist.parquet",
+   "sql": "SELECT requested_fl // 20 * 20 AS fl, market_segment, count(*) AS flights\nFROM flights\nWHERE requested_fl > 0\nGROUP BY ALL\nORDER BY fl, market_segment"
+  },
+  "null_counts": {
+   "file": "null_counts.parquet",
+   "sql": "SELECT 'requested_fl' AS \"column\", count(*) FILTER (WHERE requested_fl IS NULL) AS nulls FROM flights\nUNION ALL\nSELECT 'ac_registration', count(*) FILTER (WHERE ac_registration IS NULL) FROM flights\nUNION ALL\nSELECT 'adep_lat', count(*) FILTER (WHERE adep_lat IS NULL) FROM flights\nUNION ALL\nSELECT 'zzz_operator', count(*) FILTER (WHERE ac_operator = 'ZZZ') FROM flights\nUNION ALL\nSELECT 'zzzz_aerodrome', count(*) FILTER (WHERE adep = 'ZZZZ' OR ades = 'ZZZZ') FROM flights"
+  },
+  "dataset_sizes": {
+   "file": "dataset_sizes.parquet",
+   "sql": "SELECT 'flights' AS dataset, count(*) AS rows, count(DISTINCT ectrl_id) AS flights FROM flights\nUNION ALL\nSELECT 'points_filed' AS dataset, count(*) AS rows, count(DISTINCT ectrl_id) AS flights FROM points_filed\nUNION ALL\nSELECT 'points_actual' AS dataset, count(*) AS rows, count(DISTINCT ectrl_id) AS flights FROM points_actual\nUNION ALL\nSELECT 'firs_filed' AS dataset, count(*) AS rows, count(DISTINCT ectrl_id) AS flights FROM firs_filed\nUNION ALL\nSELECT 'firs_actual' AS dataset, count(*) AS rows, count(DISTINCT ectrl_id) AS flights FROM firs_actual\nUNION ALL\nSELECT 'auas_filed' AS dataset, count(*) AS rows, count(DISTINCT ectrl_id) AS flights FROM auas_filed\nUNION ALL\nSELECT 'auas_actual' AS dataset, count(*) AS rows, count(DISTINCT ectrl_id) AS flights FROM auas_actual\nUNION ALL\nSELECT 'fir' AS dataset, count(*) AS rows, NULL AS flights FROM fir\nUNION ALL\nSELECT 'route' AS dataset, count(*) AS rows, NULL AS flights FROM route\nUNION ALL\nSELECT 'airac' AS dataset, count(*) AS rows, NULL AS flights FROM airac"
+  },
+  "sample_points_actual": {
+   "file": "sample_points_actual.parquet",
+   "sql": "WITH ids AS (\n  SELECT ectrl_id, count(*) AS n FROM points_actual GROUP BY ectrl_id\n), pick AS (\n  SELECT ectrl_id,\n         sum(n) OVER (ORDER BY hash(ectrl_id), ectrl_id ROWS UNBOUNDED PRECEDING) - n AS before\n  FROM ids\n)\nSELECT t.* FROM points_actual t JOIN pick USING (ectrl_id)\nWHERE pick.before < 200\nORDER BY t.ectrl_id, t.seq"
+  },
+  "sample_points_filed": {
+   "file": "sample_points_filed.parquet",
+   "sql": "WITH ids AS (\n  SELECT ectrl_id, count(*) AS n FROM points_filed GROUP BY ectrl_id\n), pick AS (\n  SELECT ectrl_id,\n         sum(n) OVER (ORDER BY hash(ectrl_id), ectrl_id ROWS UNBOUNDED PRECEDING) - n AS before\n  FROM ids\n)\nSELECT t.* FROM points_filed t JOIN pick USING (ectrl_id)\nWHERE pick.before < 200\nORDER BY t.ectrl_id, t.seq"
+  },
+  "sample_firs_actual": {
+   "file": "sample_firs_actual.parquet",
+   "sql": "WITH ids AS (\n  SELECT ectrl_id, count(*) AS n FROM firs_actual GROUP BY ectrl_id\n), pick AS (\n  SELECT ectrl_id,\n         sum(n) OVER (ORDER BY hash(ectrl_id), ectrl_id ROWS UNBOUNDED PRECEDING) - n AS before\n  FROM ids\n)\nSELECT t.* FROM firs_actual t JOIN pick USING (ectrl_id)\nWHERE pick.before < 200\nORDER BY t.ectrl_id, t.seq"
+  },
+  "sample_auas_actual": {
+   "file": "sample_auas_actual.parquet",
+   "sql": "WITH ids AS (\n  SELECT ectrl_id, count(*) AS n FROM auas_actual GROUP BY ectrl_id\n), pick AS (\n  SELECT ectrl_id,\n         sum(n) OVER (ORDER BY hash(ectrl_id), ectrl_id ROWS UNBOUNDED PRECEDING) - n AS before\n  FROM ids\n)\nSELECT t.* FROM auas_actual t JOIN pick USING (ectrl_id)\nWHERE pick.before < 200\nORDER BY t.ectrl_id, t.seq"
+  },
+  "traffic_density": {
+   "file": "traffic_density.parquet",
+   "sql": "SELECT floor(lat * 2) / 2 AS lat_bin, floor(lon * 2) / 2 AS lon_bin, count(*) AS points\nFROM points_actual\nWHERE fl >= 100 AND lat BETWEEN 25 AND 72 AND lon BETWEEN -30 AND 45\nGROUP BY ALL"
+  },
+  "path_length_diff": {
+   "file": "path_length_diff.parquet",
+   "sql": "WITH legs AS (\n  SELECT 'filed' AS kind, ectrl_id, lat, lon,\n         lag(lat) OVER w AS prev_lat, lag(lon) OVER w AS prev_lon\n  FROM points_filed WINDOW w AS (PARTITION BY ectrl_id ORDER BY seq)\n  UNION ALL\n  SELECT 'actual', ectrl_id, lat, lon,\n         lag(lat) OVER w, lag(lon) OVER w\n  FROM points_actual WINDOW w AS (PARTITION BY ectrl_id ORDER BY seq)\n), lengths AS (\n  SELECT ectrl_id,\n         sum(nm) FILTER (WHERE kind = 'filed') AS filed_nm,\n         sum(nm) FILTER (WHERE kind = 'actual') AS actual_nm\n  FROM (SELECT kind, ectrl_id, 2 * 3440.065 * asin(sqrt(pow(sin(radians(lat - prev_lat) / 2), 2) + cos(radians(prev_lat)) * cos(radians(lat)) * pow(sin(radians(lon - prev_lon) / 2), 2))) AS nm\n        FROM legs WHERE prev_lat IS NOT NULL)\n  GROUP BY ectrl_id\n)\nSELECT CAST(round(least(greatest(100 * (actual_nm / filed_nm - 1), -10), 20)) AS INTEGER) AS pct,\n       count(*) AS flights\nFROM lengths\nWHERE filed_nm > 0 AND actual_nm > 0\nGROUP BY pct\nORDER BY pct"
+  },
+  "fir_traffic": {
+   "file": "fir_traffic.parquet",
+   "sql": "SELECT fir_id, count(DISTINCT ectrl_id) AS flights,\n       sum(epoch(exit_time - entry_time)) / 3600 AS hours\nFROM firs_actual\nWHERE fir_id NOT IN ('TAXI_OUT', 'TAXI_IN')\nGROUP BY fir_id\nORDER BY flights DESC"
+  },
+  "fir_hourly": {
+   "file": "fir_hourly.parquet",
+   "sql": "WITH top AS (\n  SELECT fir_id FROM firs_actual\n  WHERE fir_id NOT IN ('TAXI_OUT', 'TAXI_IN')\n  GROUP BY fir_id ORDER BY count(DISTINCT ectrl_id) DESC LIMIT 15\n)\nSELECT fir_id, hour(entry_time) AS hour, count(*) AS flights\nFROM firs_actual JOIN top USING (fir_id)\nGROUP BY ALL\nORDER BY fir_id, hour"
+  },
+  "fir_sequence_match": {
+   "file": "fir_sequence_match.parquet",
+   "sql": "WITH filed AS (\n  SELECT ectrl_id, string_agg(fir_id, ' > ' ORDER BY seq) AS path\n  FROM firs_filed WHERE fir_id NOT IN ('TAXI_OUT', 'TAXI_IN') GROUP BY ectrl_id\n), actual AS (\n  SELECT ectrl_id, string_agg(fir_id, ' > ' ORDER BY seq) AS path\n  FROM firs_actual WHERE fir_id NOT IN ('TAXI_OUT', 'TAXI_IN') GROUP BY ectrl_id\n)\nSELECT CASE WHEN filed.path IS NOT DISTINCT FROM actual.path THEN 'same' ELSE 'different' END AS outcome,\n       count(*) AS flights\nFROM filed FULL JOIN actual USING (ectrl_id)\nGROUP BY outcome\nORDER BY outcome DESC"
+  },
+  "aua_traffic": {
+   "file": "aua_traffic.parquet",
+   "sql": "SELECT aua_id, count(DISTINCT ectrl_id) AS flights,\n       sum(epoch(exit_time - entry_time)) / 3600 AS hours\nFROM auas_actual\nWHERE aua_id <> 'ATC_UNK'\nGROUP BY aua_id\nORDER BY flights DESC\nLIMIT 20"
+  },
+  "aua_unknown_share": {
+   "file": "aua_unknown_share.parquet",
+   "sql": "SELECT count(DISTINCT ectrl_id) FILTER (WHERE aua_id = 'ATC_UNK')\n       / count(DISTINCT ectrl_id) AS share\nFROM auas_actual"
+  },
+  "taxi_times": {
+   "file": "taxi_times.parquet",
+   "sql": "SELECT CASE fir_id WHEN 'TAXI_OUT' THEN 'out' ELSE 'in' END AS kind,\n       median(epoch(exit_time - entry_time) / 60) AS median_min,\n       quantile_cont(epoch(exit_time - entry_time) / 60, 0.9) AS p90_min\nFROM firs_actual\nWHERE fir_id IN ('TAXI_OUT', 'TAXI_IN')\nGROUP BY kind\nORDER BY kind DESC"
+  },
+  "fir_list": {
+   "file": "fir_list.parquet",
+   "sql": "SELECT airspace_id,\n       CASE WHEN airspace_id LIKE '%FIR' THEN 'FIR'\n            WHEN airspace_id LIKE '%UIR' THEN 'UIR' ELSE 'other' END AS kind,\n       any_value(min_fl) AS min_fl, any_value(max_fl) AS max_fl, count(*) AS vertices\nFROM fir\nGROUP BY airspace_id\nORDER BY airspace_id"
+  },
+  "sample_fir": {
+   "file": "sample_fir.parquet",
+   "sql": "SELECT * FROM fir\nWHERE airspace_id IN (SELECT airspace_id FROM fir GROUP BY airspace_id\n                      HAVING avg(lat) BETWEEN 34 AND 72 AND avg(lon) BETWEEN -25 AND 45)\nORDER BY airspace_id, seq\nLIMIT 200"
+  },
+  "sample_route": {
+   "file": "sample_route.parquet",
+   "sql": "SELECT * FROM route ORDER BY route_id, seq LIMIT 200"
+  },
+  "route_counts": {
+   "file": "route_counts.parquet",
+   "sql": "SELECT count(DISTINCT route_id) AS routes, count(*) AS points FROM route"
+  },
+  "airac": {
+   "file": "airac.parquet",
+   "sql": "SELECT cycle, date_from, date_to FROM airac ORDER BY cycle"
+  },
+  "route_lines": {
+   "file": "route_lines.parquet",
+   "sql": "SELECT route_id, seq, lat, lon\nFROM route\nWHERE route_id IN (\n  SELECT route_id FROM route GROUP BY route_id\n  HAVING min(lat) >= 25 AND max(lat) <= 72 AND min(lon) >= -30 AND max(lon) <= 45\n)\nORDER BY route_id, seq"
+  },
+  "flight/290166832/flight": {
+   "file": "flight__290166832__flight.parquet",
+   "sql": "SELECT * FROM flights WHERE ectrl_id = 290166832"
+  },
+  "flight/290166832/points": {
+   "file": "flight__290166832__points.parquet",
+   "sql": "SELECT 'filed' AS kind, seq, time_over, fl, lat, lon FROM points_filed WHERE ectrl_id = 290166832\nUNION ALL\nSELECT 'actual' AS kind, seq, time_over, fl, lat, lon FROM points_actual WHERE ectrl_id = 290166832\nORDER BY kind, seq"
+  },
+  "flight/290166832/firs": {
+   "file": "flight__290166832__firs.parquet",
+   "sql": "SELECT 'filed' AS kind, seq, fir_id, entry_time, exit_time FROM firs_filed WHERE ectrl_id = 290166832\nUNION ALL\nSELECT 'actual' AS kind, seq, fir_id, entry_time, exit_time FROM firs_actual WHERE ectrl_id = 290166832\nORDER BY kind, seq"
+  },
+  "flight/290166832/auas": {
+   "file": "flight__290166832__auas.parquet",
+   "sql": "SELECT 'filed' AS kind, seq, aua_id, entry_time, exit_time FROM auas_filed WHERE ectrl_id = 290166832\nUNION ALL\nSELECT 'actual' AS kind, seq, aua_id, entry_time, exit_time FROM auas_actual WHERE ectrl_id = 290166832\nORDER BY kind, seq"
+  },
+  "flight/290014939/flight": {
+   "file": "flight__290014939__flight.parquet",
+   "sql": "SELECT * FROM flights WHERE ectrl_id = 290014939"
+  },
+  "flight/290014939/points": {
+   "file": "flight__290014939__points.parquet",
+   "sql": "SELECT 'filed' AS kind, seq, time_over, fl, lat, lon FROM points_filed WHERE ectrl_id = 290014939\nUNION ALL\nSELECT 'actual' AS kind, seq, time_over, fl, lat, lon FROM points_actual WHERE ectrl_id = 290014939\nORDER BY kind, seq"
+  },
+  "flight/290014939/firs": {
+   "file": "flight__290014939__firs.parquet",
+   "sql": "SELECT 'filed' AS kind, seq, fir_id, entry_time, exit_time FROM firs_filed WHERE ectrl_id = 290014939\nUNION ALL\nSELECT 'actual' AS kind, seq, fir_id, entry_time, exit_time FROM firs_actual WHERE ectrl_id = 290014939\nORDER BY kind, seq"
+  },
+  "flight/290014939/auas": {
+   "file": "flight__290014939__auas.parquet",
+   "sql": "SELECT 'filed' AS kind, seq, aua_id, entry_time, exit_time FROM auas_filed WHERE ectrl_id = 290014939\nUNION ALL\nSELECT 'actual' AS kind, seq, aua_id, entry_time, exit_time FROM auas_actual WHERE ectrl_id = 290014939\nORDER BY kind, seq"
+  },
+  "flight/290832238/flight": {
+   "file": "flight__290832238__flight.parquet",
+   "sql": "SELECT * FROM flights WHERE ectrl_id = 290832238"
+  },
+  "flight/290832238/points": {
+   "file": "flight__290832238__points.parquet",
+   "sql": "SELECT 'filed' AS kind, seq, time_over, fl, lat, lon FROM points_filed WHERE ectrl_id = 290832238\nUNION ALL\nSELECT 'actual' AS kind, seq, time_over, fl, lat, lon FROM points_actual WHERE ectrl_id = 290832238\nORDER BY kind, seq"
+  },
+  "flight/290832238/firs": {
+   "file": "flight__290832238__firs.parquet",
+   "sql": "SELECT 'filed' AS kind, seq, fir_id, entry_time, exit_time FROM firs_filed WHERE ectrl_id = 290832238\nUNION ALL\nSELECT 'actual' AS kind, seq, fir_id, entry_time, exit_time FROM firs_actual WHERE ectrl_id = 290832238\nORDER BY kind, seq"
+  },
+  "flight/290832238/auas": {
+   "file": "flight__290832238__auas.parquet",
+   "sql": "SELECT 'filed' AS kind, seq, aua_id, entry_time, exit_time FROM auas_filed WHERE ectrl_id = 290832238\nUNION ALL\nSELECT 'actual' AS kind, seq, aua_id, entry_time, exit_time FROM auas_actual WHERE ectrl_id = 290832238\nORDER BY kind, seq"
+  },
+  "flight/290006169/flight": {
+   "file": "flight__290006169__flight.parquet",
+   "sql": "SELECT * FROM flights WHERE ectrl_id = 290006169"
+  },
+  "flight/290006169/points": {
+   "file": "flight__290006169__points.parquet",
+   "sql": "SELECT 'filed' AS kind, seq, time_over, fl, lat, lon FROM points_filed WHERE ectrl_id = 290006169\nUNION ALL\nSELECT 'actual' AS kind, seq, time_over, fl, lat, lon FROM points_actual WHERE ectrl_id = 290006169\nORDER BY kind, seq"
+  },
+  "flight/290006169/firs": {
+   "file": "flight__290006169__firs.parquet",
+   "sql": "SELECT 'filed' AS kind, seq, fir_id, entry_time, exit_time FROM firs_filed WHERE ectrl_id = 290006169\nUNION ALL\nSELECT 'actual' AS kind, seq, fir_id, entry_time, exit_time FROM firs_actual WHERE ectrl_id = 290006169\nORDER BY kind, seq"
+  },
+  "flight/290006169/auas": {
+   "file": "flight__290006169__auas.parquet",
+   "sql": "SELECT 'filed' AS kind, seq, aua_id, entry_time, exit_time FROM auas_filed WHERE ectrl_id = 290006169\nUNION ALL\nSELECT 'actual' AS kind, seq, aua_id, entry_time, exit_time FROM auas_actual WHERE ectrl_id = 290006169\nORDER BY kind, seq"
+  },
+  "flight/290540504/flight": {
+   "file": "flight__290540504__flight.parquet",
+   "sql": "SELECT * FROM flights WHERE ectrl_id = 290540504"
+  },
+  "flight/290540504/points": {
+   "file": "flight__290540504__points.parquet",
+   "sql": "SELECT 'filed' AS kind, seq, time_over, fl, lat, lon FROM points_filed WHERE ectrl_id = 290540504\nUNION ALL\nSELECT 'actual' AS kind, seq, time_over, fl, lat, lon FROM points_actual WHERE ectrl_id = 290540504\nORDER BY kind, seq"
+  },
+  "flight/290540504/firs": {
+   "file": "flight__290540504__firs.parquet",
+   "sql": "SELECT 'filed' AS kind, seq, fir_id, entry_time, exit_time FROM firs_filed WHERE ectrl_id = 290540504\nUNION ALL\nSELECT 'actual' AS kind, seq, fir_id, entry_time, exit_time FROM firs_actual WHERE ectrl_id = 290540504\nORDER BY kind, seq"
+  },
+  "flight/290540504/auas": {
+   "file": "flight__290540504__auas.parquet",
+   "sql": "SELECT 'filed' AS kind, seq, aua_id, entry_time, exit_time FROM auas_filed WHERE ectrl_id = 290540504\nUNION ALL\nSELECT 'actual' AS kind, seq, aua_id, entry_time, exit_time FROM auas_actual WHERE ectrl_id = 290540504\nORDER BY kind, seq"
+  },
+  "flight/290504496/flight": {
+   "file": "flight__290504496__flight.parquet",
+   "sql": "SELECT * FROM flights WHERE ectrl_id = 290504496"
+  },
+  "flight/290504496/points": {
+   "file": "flight__290504496__points.parquet",
+   "sql": "SELECT 'filed' AS kind, seq, time_over, fl, lat, lon FROM points_filed WHERE ectrl_id = 290504496\nUNION ALL\nSELECT 'actual' AS kind, seq, time_over, fl, lat, lon FROM points_actual WHERE ectrl_id = 290504496\nORDER BY kind, seq"
+  },
+  "flight/290504496/firs": {
+   "file": "flight__290504496__firs.parquet",
+   "sql": "SELECT 'filed' AS kind, seq, fir_id, entry_time, exit_time FROM firs_filed WHERE ectrl_id = 290504496\nUNION ALL\nSELECT 'actual' AS kind, seq, fir_id, entry_time, exit_time FROM firs_actual WHERE ectrl_id = 290504496\nORDER BY kind, seq"
+  },
+  "flight/290504496/auas": {
+   "file": "flight__290504496__auas.parquet",
+   "sql": "SELECT 'filed' AS kind, seq, aua_id, entry_time, exit_time FROM auas_filed WHERE ectrl_id = 290504496\nUNION ALL\nSELECT 'actual' AS kind, seq, aua_id, entry_time, exit_time FROM auas_actual WHERE ectrl_id = 290504496\nORDER BY kind, seq"
+  },
+  "fir_geojson": {
+   "file": "fir_geojson.json",
+   "sql": ""
+  }
+ }
+}

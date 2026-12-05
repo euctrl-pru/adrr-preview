@@ -93,7 +93,7 @@ def page_css() -> str:
   .ex-table td.k {{ white-space: nowrap; font-family: ui-monospace, monospace; font-size: 0.86rem; }}
   .ex-table td.n {{ white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }}
   .st-key-tip {{ background: rgba({_RGB},0.08); color: #312e81; border-radius: 0.5rem;
-                 padding: 1rem 1rem 0.5rem 1rem; gap: 0.5rem; }}
+                 padding: 1rem; gap: 0.5rem; }}
   .st-key-tip p {{ margin-bottom: 0; }}
   .st-key-tip a {{ padding-left: 0; }}
   .st-key-tip a p {{ font-weight: 600; }}

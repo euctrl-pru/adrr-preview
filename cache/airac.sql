@@ -1,0 +1,1 @@
+SELECT cycle, date_from, date_to FROM airac ORDER BY cycle

@@ -51,9 +51,11 @@ def ranked_bars(frame, x: str, y: str, label: str, colour: str = style.ACCENT, t
     return style.apply(fig, height=max(260, 26 * len(f) + 60), legend=False)
 
 
-def heat(frame, x: str, y: str, z: str, label: str, y_labels=None):
-    """A grid of cells shaded by *z*."""
+def heat(frame, x: str, y: str, z: str, label: str, y_labels=None, y_order=None):
+    """A grid of cells shaded by *z*; rows in *y_order* when given."""
     grid = frame.pivot_table(index=y, columns=x, values=z, aggfunc="sum").fillna(0)
+    if y_order is not None:
+        grid = grid.reindex([v for v in y_order if v in grid.index])
     ys = [y_labels[i] for i in grid.index] if y_labels else list(grid.index)
     fig = go.Figure(go.Heatmap(
         z=grid.values, x=list(grid.columns), y=ys, colorscale=style.SEQUENTIAL,
@@ -147,14 +149,16 @@ def vertical_profile(points):
 
 
 def density_map(frame):
-    """Where the points are: 0.5° cells, shaded on a log scale."""
-    fig = go.Figure(go.Densitymap(
-        lat=frame["lat_bin"] + 0.25, lon=frame["lon_bin"] + 0.25,
-        z=np.log10(frame["points"]), radius=9, colorscale=style.SEQUENTIAL,
-        showscale=False, customdata=frame["points"],
+    """Where the points are: one dot per 0.5° cell, shaded on a log scale."""
+    fig = go.Figure(go.Scattermap(
+        lat=frame["lat_bin"] + 0.25, lon=frame["lon_bin"] + 0.25, mode="markers",
+        marker=dict(size=6, color=np.log10(frame["points"]), colorscale=style.SEQUENTIAL,
+                    opacity=0.85, colorbar=dict(
+                        title="points", thickness=12,
+                        tickvals=[1, 2, 3, 4, 5], ticktext=["10", "100", "1k", "10k", "100k"])),
+        customdata=frame["points"],
         hovertemplate="%{lat:.2f}, %{lon:.2f}: %{customdata:,} points<extra></extra>"))
-    return _map_layout(fig, height=520)
-
+    return _map_layout(fig, height=560)
 
 def crossing_timeline(frame, id_col: str):
     """Airspaces of one flight on a time axis, filed and flown side by side."""

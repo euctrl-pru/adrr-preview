@@ -116,7 +116,7 @@ def test_route_lines_inside_europe(con):
 
 def test_airac_and_reference_samples(con):
     assert data.ANSWERS["airac"](con).frame.cycle.tolist() == [2408, 2409]
-    assert len(data.ANSWERS["sample_fir"](con).frame) == 11
+    assert len(data.ANSWERS["sample_fir"](con).frame) == 8
     assert len(data.ANSWERS["sample_route"](con).frame) == 5
 
 
@@ -124,3 +124,7 @@ def test_build_saves_geojson(month_dir, tmp_path):
     from adrr_explorer import build, cache
     build.build(month_dir.parent, "202509", tmp_path / "c")
     assert cache.load_json(tmp_path / "c", "fir_geojson")["type"] == "FeatureCollection"
+
+
+def test_sample_fir_is_european(con):
+    assert "AGGGFIR" not in set(data.ANSWERS["sample_fir"](con).frame.airspace_id)

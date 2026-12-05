@@ -46,7 +46,7 @@ def render() -> None:
                          y_labels=charts.WEEKDAYS),
              heat, "departure_heat",
              "Flights by actual off-block hour (UTC) and weekday, whole month. "
-             "Morning and evening banks show as darker columns.")
+             "Departures run from about 04 to 20 UTC; weekends are lighter.")
 
     ui.question("How late do flights leave and arrive?")
     hist = ui.ask("offblock_delay_hist")

@@ -54,8 +54,8 @@ def render() -> None:
                 f"**{ui.number(dens.frame['points'].sum())} points**, counted in "
                 "half-degree cells.")
     ui.chart(charts.density_map(dens.frame), dens, "density",
-             "Shaded on a log scale, so quiet airspace still shows. The busy core "
-             "runs from London to Frankfurt and down to Istanbul.")
+             "Shaded on a log scale, so quiet airspace still shows. The darkest band "
+             "runs from the UK across central Europe to Turkey.")
 
     ui.question("Do flights fly the path they filed?")
     diff = ui.ask("path_length_diff")

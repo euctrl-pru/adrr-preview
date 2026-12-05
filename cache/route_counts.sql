@@ -1,0 +1,1 @@
+SELECT count(DISTINCT route_id) AS routes, count(*) AS points FROM route

@@ -202,7 +202,7 @@ def flight_card(f) -> None:
     st.markdown(
         f"<div class='ex-flight'><div class='route'>{html.escape(str(f['adep']))} → "
         f"{html.escape(str(f['ades']))}</div>"
-        f"<div class='sub'>A {html.escape(str(f['ac_type']))} of "
+        f"<div class='sub'>{html.escape(str(f['ac_type']))} operated by "
         f"{html.escape(str(f['ac_operator']))} · {html.escape(str(f['market_segment']))} · "
         f"<code>ECTRL ID</code> {int(f['ectrl_id'])} · {int(f['distance_nm']):,} NM flown</div>"
         f"<div class='sub'>Off block: filed <b>{t(f['fobt'])}</b>, actual <b>{t(f['aobt'])}</b> · "
