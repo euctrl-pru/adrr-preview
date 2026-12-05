@@ -27,3 +27,20 @@ def test_flight_map_filed_dashed():
 def test_vertical_profile_minutes_from_start():
     fig = charts.vertical_profile(_pts(["filed", "actual"]))
     assert list(fig.data[0].x) == [0, 60]
+
+
+def test_crossing_timeline_both_kinds():
+    t = pd.Timestamp("2025-09-01 08:00")
+    frame = pd.DataFrame(dict(kind=["filed", "actual"], seq=[1, 1], fir_id=["EHAAFIR"] * 2,
+                              entry_time=[t, t], exit_time=[t + pd.Timedelta("10min")] * 2))
+    fig = charts.crossing_timeline(frame, "fir_id")
+    assert {tr.name for tr in fig.data} == {"Filed", "Actual"}
+
+
+def test_fir_choropleth_matches_ids():
+    geo = {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "id": "EHAAFIR", "properties": {"airspace_id": "EHAAFIR"},
+         "geometry": {"type": "Polygon", "coordinates": [[[3, 51], [7, 51], [7, 53], [3, 51]]]}}]}
+    traffic = pd.DataFrame(dict(fir_id=["EHAAFIR", "XXXXFIR"], flights=[5, 3], hours=[1.0, 2.0]))
+    fig = charts.fir_choropleth(geo, traffic)
+    assert list(fig.data[0].locations) == ["EHAAFIR"]

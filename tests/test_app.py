@@ -45,3 +45,9 @@ def test_trajectories_renders(built_cache):
     at = run_step("trajectories")
     assert not at.exception
     assert at.selectbox and len(at.get("plotly_chart")) >= 4
+
+
+def test_airspaces_renders(built_cache):
+    at = run_step("airspaces")
+    assert not at.exception
+    assert len(at.get("plotly_chart")) >= 5 and len(at.tabs) >= 2

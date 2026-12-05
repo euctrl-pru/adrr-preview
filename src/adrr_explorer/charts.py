@@ -154,3 +154,41 @@ def density_map(frame):
         showscale=False, customdata=frame["points"],
         hovertemplate="%{lat:.2f}, %{lon:.2f}: %{customdata:,} points<extra></extra>"))
     return _map_layout(fig, height=520)
+
+
+def crossing_timeline(frame, id_col: str):
+    """Airspaces of one flight on a time axis, filed and flown side by side."""
+    order = (frame.sort_values(["kind", "seq"], ascending=[True, True])
+             .drop_duplicates(id_col)[id_col].tolist())
+    fig = go.Figure()
+    for kind, name, colour in _KINDS:
+        p = frame[frame["kind"] == kind]
+        if p.empty:
+            continue
+        dur = (p["exit_time"] - p["entry_time"]).dt.total_seconds() * 1000
+        fig.add_bar(
+            y=p[id_col], x=dur, base=p["entry_time"].dt.strftime("%Y-%m-%d %H:%M:%S"),
+            orientation="h", name=name, marker_color=colour, offsetgroup=kind,
+            customdata=np.stack([p["entry_time"].dt.strftime("%H:%M"),
+                                 p["exit_time"].dt.strftime("%H:%M")], axis=1),
+            hovertemplate=f"<b>%{{y}}</b> {name}: %{{customdata[0]}}–%{{customdata[1]}} UTC<extra></extra>")
+    fig.update_layout(barmode="group", bargap=0.2, bargroupgap=0.05)
+    fig.update_xaxes(type="date", title_text="UTC")
+    fig.update_yaxes(categoryorder="array", categoryarray=order[::-1], autorange=True)
+    return style.apply(fig, height=max(300, 28 * len(order) + 90))
+
+
+def fir_choropleth(geojson, traffic, suffix=None):
+    """Airspaces shaded by the number of flights that crossed them."""
+    known = {f["properties"]["airspace_id"] for f in geojson["features"]}
+    t = traffic[traffic["fir_id"].isin(known)]
+    if suffix:
+        t = t[t["fir_id"].str.endswith(suffix)]
+    fig = go.Figure(go.Choroplethmap(
+        geojson=geojson, featureidkey="properties.airspace_id",
+        locations=t["fir_id"], z=t["flights"], colorscale=style.SEQUENTIAL,
+        marker=dict(opacity=0.75, line=dict(width=0.6, color="white")),
+        colorbar=dict(title="flights", thickness=12),
+        customdata=t["hours"],
+        hovertemplate="<b>%{location}</b><br>%{z:,} flights<br>%{customdata:,.0f} hours flown inside<extra></extra>"))
+    return _map_layout(fig, height=540)
