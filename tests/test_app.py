@@ -51,3 +51,10 @@ def test_airspaces_renders(built_cache):
     at = run_step("airspaces")
     assert not at.exception
     assert len(at.get("plotly_chart")) >= 5 and len(at.tabs) >= 2
+
+
+def test_reference_renders(built_cache):
+    at = run_step("reference")
+    assert not at.exception
+    assert len(at.get("plotly_chart")) >= 2
+    assert any("2509" in w.value or "AIRAC" in w.value for w in at.warning)

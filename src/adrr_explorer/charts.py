@@ -192,3 +192,33 @@ def fir_choropleth(geojson, traffic, suffix=None):
         customdata=t["hours"],
         hovertemplate="<b>%{location}</b><br>%{z:,} flights<br>%{customdata:,.0f} hours flown inside<extra></extra>"))
     return _map_layout(fig, height=540)
+
+
+def fir_outlines(geojson, upper: bool):
+    """FIR (or UIR) boundaries, lightly filled so each can be hovered."""
+    suffix = "UIR" if upper else "FIR"
+    feats = [f for f in geojson["features"] if f["properties"]["airspace_id"].endswith(suffix)]
+    ids = [f["properties"]["airspace_id"] for f in feats]
+    limits = [f"FL{f['properties']['min_fl']:03d}–" +
+              ("unlimited" if f["properties"]["max_fl"] >= 999 else f"FL{f['properties']['max_fl']:03d}")
+              for f in feats]
+    fig = go.Figure(go.Choroplethmap(
+        geojson={"type": "FeatureCollection", "features": feats},
+        featureidkey="properties.airspace_id", locations=ids, z=[1] * len(ids),
+        colorscale=[[0, style.ACCENT], [1, style.ACCENT]], showscale=False,
+        marker=dict(opacity=0.12, line=dict(width=1.2, color=style.ACCENT)),
+        customdata=limits,
+        hovertemplate="<b>%{location}</b><br>%{customdata}<extra></extra>"))
+    return _map_layout(fig, height=520)
+
+
+def route_network(frame):
+    """Every route as a thin line, all in one trace (gaps between routes)."""
+    lat, lon = [], []
+    for _, g in frame.groupby("route_id", sort=False):
+        lat += g["lat"].tolist() + [None]
+        lon += g["lon"].tolist() + [None]
+    fig = go.Figure(go.Scattermap(lat=lat, lon=lon, mode="lines",
+                                  line=dict(width=0.6, color=style.ACCENT),
+                                  opacity=0.6, hoverinfo="skip"))
+    return _map_layout(fig, height=520)

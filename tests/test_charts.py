@@ -44,3 +44,19 @@ def test_fir_choropleth_matches_ids():
     traffic = pd.DataFrame(dict(fir_id=["EHAAFIR", "XXXXFIR"], flights=[5, 3], hours=[1.0, 2.0]))
     fig = charts.fir_choropleth(geo, traffic)
     assert list(fig.data[0].locations) == ["EHAAFIR"]
+
+
+def test_route_network_one_trace_with_gaps():
+    f = pd.DataFrame(dict(route_id=["A", "A", "B", "B"], seq=[1, 2, 1, 2],
+                          lat=[50.0, 51.0, 45.0, 46.0], lon=[1.0, 2.0, 3.0, 4.0]))
+    fig = charts.route_network(f)
+    assert len(fig.data) == 1 and list(fig.data[0].lat).count(None) == 2
+
+
+def test_fir_outlines_filters_layer():
+    geo = {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "properties": {"airspace_id": i, "min_fl": 0, "max_fl": 999},
+         "geometry": {"type": "Polygon", "coordinates": [[[3, 51], [7, 51], [7, 53], [3, 51]]]}}
+        for i in ("EHAAFIR", "LFFFUIR")]}
+    fig = charts.fir_outlines(geo, upper=True)
+    assert list(fig.data[0].locations) == ["LFFFUIR"]
