@@ -62,6 +62,20 @@ def html(trips: dict, start_hour: int = 4) -> str:
                  border: 1px solid rgba(255,255,255,.25); border-radius: 8px;
                  padding: 4px 10px; cursor: pointer; }}
   .ctl button.on {{ background: {style.ACCENT}; border-color: {style.ACCENT}; }}
+  /* Phones: clock and counter side by side, buttons below them, a smaller legend. */
+  @media (max-width: 640px) {{
+    .hud {{ left: 12px; top: 10px; right: 12px; }}
+    .kicker {{ font-size: 9px; letter-spacing: .1em; }}
+    .clock {{ font-size: 34px; }}
+    .clock small {{ font-size: 12px; }}
+    .sub {{ font-size: 10.5px; max-width: 58%; }}
+    .count {{ right: 12px; top: 26px; }}
+    .count .n {{ font-size: 24px; }}
+    .count .l {{ font-size: 10px; max-width: 120px; margin-left: auto; }}
+    .ctl {{ left: 12px; right: 12px; top: 108px; }}
+    .ctl button {{ font-size: 11px; padding: 4px 9px; }}
+    .legend {{ left: 12px; right: 12px; bottom: 34px; gap: 4px 8px; font-size: 10px; }}
+  }}
 </style></head>
 <body>
 <div id="map"></div>
@@ -85,7 +99,7 @@ let time = {start_hour} * 3600, speed = 3, playing = true, last = performance.no
 const starts = DATA.trips.map(d => d.t[0]), ends = DATA.trips.map(d => d.t[d.t.length - 1]);
 
 const map = new maplibregl.Map({{
-  container: 'map', style: '{_BASEMAP}', center: [13, 47.5], zoom: 3.6,
+  container: 'map', style: '{_BASEMAP}', center: [13, 47.5], zoom: innerWidth <= 640 ? 2.6 : 3.6,
   pitch: 30, bearing: 0, attributionControl: {{compact: true}}
 }});
 const deckgl = new deck.MapboxOverlay({{interleaved: false, layers: []}});
@@ -126,9 +140,12 @@ fullBtn.onclick = () => {{
   if (el.requestFullscreen) el.requestFullscreen().catch(() => window.open(location.href, '_blank'));
   else window.open(location.href, '_blank');
 }};
-document.addEventListener('fullscreenchange', () => {{
-  fullBtn.textContent = document.fullscreenElement ? 'Exit full screen' : '⛶ Full screen';
-}});
+const narrow = () => innerWidth <= 640;
+const fullLabel = () => document.fullscreenElement ? (narrow() ? 'Exit' : 'Exit full screen')
+                                                    : (narrow() ? '⛶' : '⛶ Full screen');
+fullBtn.textContent = fullLabel();
+document.addEventListener('fullscreenchange', () => {{ fullBtn.textContent = fullLabel(); }});
+window.addEventListener('resize', () => {{ fullBtn.textContent = fullLabel(); }});
 document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => {{
   speed = +b.dataset.speed;
   document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b));

@@ -147,5 +147,15 @@ def page_css() -> str:
   [data-testid="stHeaderLogo"], [data-testid="stLogo"] {{ height: 2.9rem; max-width: 15rem; }}
   h2 {{ margin-top: 1.6rem; color: {NAVY}; }}
   h3 {{ margin-top: 1.2rem; color: {NAVY}; }}
+  /* Phones: the banner's timeline keeps its dots, only the current step named. */
+  @media (max-width: 640px) {{
+    .ex-banner {{ padding: 0.9rem 1rem 1.1rem 1rem; border-radius: 14px; }}
+    .ex-progress {{ margin-bottom: 0.8rem; }}
+    .ex-banner a.ex-dot {{ font-size: 0.75rem; }}
+    .ex-banner a.ex-dot:not(.on) {{ font-size: 0; gap: 0; }}
+    .ex-line {{ margin: 0 0.35rem; }}
+    .ex-banner h1 {{ font-size: 1.8rem; }}
+    .ex-banner p {{ font-size: 0.95rem; line-height: 1.45; }}
+  }}
 </style>
 """

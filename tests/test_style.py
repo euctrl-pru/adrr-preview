@@ -35,3 +35,9 @@ def test_segment_colours_cover_all_segments():
 def test_page_css_enlarges_top_bar_logo():
     css = style.page_css()
     assert "stHeaderLogo" in css or "stLogo" in css
+
+
+def test_banner_has_a_phone_layout():
+    css = style.page_css()
+    phone = css[css.index("@media (max-width: 640px)"):]
+    assert ".ex-banner" in phone and ".ex-dot" in phone

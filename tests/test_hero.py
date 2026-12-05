@@ -46,3 +46,7 @@ def test_replay_starts_at_3x():
 def test_replay_has_a_fullscreen_button():
     page = hero.html(TRIPS)
     assert 'id="full"' in page and "requestFullscreen" in page and "exitFullscreen" in page
+
+
+def test_replay_has_a_phone_layout():
+    assert "@media (max-width: 640px)" in hero.html(TRIPS)
