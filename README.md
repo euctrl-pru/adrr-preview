@@ -1,6 +1,6 @@
 # ADRR Explorer
 
-A guided tour of the [EUROCONTROL R&D Data Archive (ADRR)](https://www.eurocontrol.int/dashboard/rnd-data-archive):
+A guided tour of the EUROCONTROL R&D Data Archive (ADRR):
 what is in each of its ten monthly files, a preview of every one, and what you
 can work out from them. Styled after [opdi-explorer](https://github.com/euctrl-pru/opdi-explorer).
 
