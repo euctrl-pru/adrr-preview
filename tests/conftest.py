@@ -133,3 +133,22 @@ def month_dir(tmp_path) -> Path:
 def con(month_dir):
     from adrr_explorer import files
     return files.connect(files.month_files(month_dir.parent, M))
+
+
+@pytest.fixture
+def built_cache(month_dir, tmp_path, monkeypatch):
+    """A cache built from the synthetic month, which the app then reads."""
+    from adrr_explorer import build, config
+    root = tmp_path / "cache"
+    build.build(month_dir.parent, M, root)
+    monkeypatch.setattr(config, "CACHE_DIR", root)
+    import streamlit as st
+    st.cache_data.clear()
+    return root
+
+
+def run_step(step: str):
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(str(ROOT / "tests" / "step_app.py"), default_timeout=30)
+    at.query_params["step"] = step
+    return at.run()
