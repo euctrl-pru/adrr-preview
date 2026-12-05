@@ -43,7 +43,7 @@ def html(trips: dict, start_hour: int = 4) -> str:
   #map {{ position: absolute; inset: 0; }}
   .hud {{ position: absolute; left: 24px; top: 18px; color: #fff; pointer-events: none; }}
   .kicker {{ font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
-             color: #a5b4fc; font-weight: 700; }}
+             color: #9cc9f5; font-weight: 700; }}
   .clock {{ font-size: 64px; font-weight: 700; line-height: 1.05;
             font-variant-numeric: tabular-nums; }}
   .clock small {{ font-size: 18px; font-weight: 600; opacity: .7; margin-left: 6px; }}

@@ -77,25 +77,38 @@ def month_label() -> str:
     return f"{dt.datetime.strptime(manifest()['month'], '%Y%m'):%B %Y}"
 
 
+def banner_html(key: str, lead: str) -> str:
+    """The step's banner: the tour's progress line, the step number, title and lead.
+
+    Each dot links to its step's page (the start page is the site root). The links
+    reload the page, so they carry presenter mode along when it is on.
+    """
+    suffix = "?present" if presenting() else ""
+    keys = [k for k, _, _ in STEPS]
+    index = keys.index(key)
+    parts = []
+    for i, (k, title, _) in enumerate(STEPS):
+        state = "done" if i < index else "on" if i == index else "todo"
+        href = ("/" if k == "start" else f"/{k}") + suffix
+        if i:
+            parts.append(f"<b class='ex-line{' done' if i <= index else ''}'></b>")
+        parts.append(f"<a class='ex-dot {state}' href='{href}' target='_self'>"
+                     f"<i></i>{html.escape(title)}</a>")
+    return (f"<div class='ex-banner'><div class='ex-progress'>{''.join(parts)}</div>"
+            f"<div class='ex-kicker'>Step {index + 1} of {len(STEPS)} · {month_label()}</div>"
+            f"<h1>{html.escape(STEPS[index][1])}</h1><p>{lead}</p></div>")
+
+
 def header(key: str, lead: str) -> None:
-    """The step's number, title and lead, and the month it shows."""
-    index = [k for k, _, _ in STEPS].index(key)
+    """The step's banner, then the presenter-mode switch at the right."""
     st.markdown(style.page_css(), unsafe_allow_html=True)
     logo()
-    left, right = st.columns([4, 1])
-    with left:
-        st.markdown(f"<div class='ex-step'>Step {index + 1} of {len(STEPS)}</div>",
-                    unsafe_allow_html=True)
-        st.title(STEPS[index][1])
-    with right:
-        st.caption("Month", help="Every chart on this page is computed from this "
-                                 "month's files.")
-        st.markdown(f"**{month_label()}**")
-        st.session_state["present"] = st.toggle(
-            "Presenter mode", value=presenting(), key=f"present_{key}",
-            help="Hides the queries under the charts, for presenting. "
-                 "Also on with ?present in the address.")
-    st.markdown(f"<p class='ex-lead'>{lead}</p>", unsafe_allow_html=True)
+    st.markdown(banner_html(key, lead), unsafe_allow_html=True)
+    _, present = st.columns([6, 1.4])
+    st.session_state["present"] = present.toggle(
+        "Presenter mode", value=presenting(), key=f"present_{key}",
+        help="Hides the queries under the charts, for presenting. "
+             "Also on with ?present in the address.")
 
 
 def numbers(values: Dict[str, str]) -> None:

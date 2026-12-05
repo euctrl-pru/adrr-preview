@@ -9,4 +9,17 @@ gatherUsageStats = false
 
 [theme]
 base = "light"
-primaryColor = "#4f46e5"
+# EUROCONTROL navy, the logo's colour, for widgets and links.
+primaryColor = "#003366"
+# Headings in Inter, the logo's typeface (SIL Open Font License, static/fonts/).
+headingFont = "Inter, sans-serif"
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/fonts/Inter-Bold.otf"
+weight = 700
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/fonts/Inter-Black.otf"
+weight = 900

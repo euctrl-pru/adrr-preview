@@ -16,7 +16,7 @@ def test_app_without_cache(tmp_path, monkeypatch):
 def test_start_renders(built_cache):
     at = AppTest.from_file(APP, default_timeout=30).run()
     assert not at.exception
-    assert at.title[0].value == "Start"
+    assert any("ex-banner" in m.value and ">Start<" in m.value for m in at.markdown)
 
 
 def test_start_shows_numbers_and_files(built_cache):
@@ -80,3 +80,20 @@ def test_full_name_is_right(built_cache):
     at = run_step("start")
     text = " ".join(m.value for m in at.markdown) + " ".join(c.value for c in at.caption)
     assert "Aviation Data Repository for Research" in text and "R&D" not in text
+
+
+
+def test_banner_marks_the_current_step():
+    from adrr_explorer import ui
+    html = ui.banner_html("trajectories", "Every flight has two paths.")
+    assert html.count("class='ex-dot") == 5
+    assert "<h1>Trajectories</h1>" in html and "Every flight has two paths." in html
+    assert "ex-dot done" in html and "ex-dot on" in html
+    assert "href='/flights' target='_self'" in html and "href='/' target='_self'" in html
+
+
+def test_banner_links_keep_presenter_mode(monkeypatch):
+    from adrr_explorer import ui
+    monkeypatch.setattr(ui, "presenting", lambda: True)
+    html = ui.banner_html("flights", "lead")
+    assert "href='/trajectories?present' target='_self'" in html and "href='/?present'" in html

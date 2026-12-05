@@ -13,9 +13,10 @@ Writes, each in a light (for white pages) and a dark (for dark pages) version:
 - adrr-lockup-*.svg   the official EUROCONTROL logo, a divider, then the wordmark
 - adrr-lockup-small-* the lockup for a few dozen pixels high (fewer, fainter flights)
 - adrr-mark.svg       a round badge of the same flights, for small spaces (favicon)
+- static/banner-flights.svg  faint flights for the app's step banners
 
 All lettering is converted to outlines (Inter, SIL Open Font License, in
-assets/fonts/), so the files look the same everywhere. The EUROCONTROL logo is
+static/fonts/), so the files look the same everywhere. The EUROCONTROL logo is
 the official file from eurocontrol.int (assets/eurocontrol-logo.svg), used as is
 apart from dropping its white background square; the dark version swaps its
 navy for white: replace it with EUROCONTROL's own reversed logo if brand
@@ -33,7 +34,7 @@ from fontTools.ttLib import TTFont
 
 REPO = Path(__file__).resolve().parent.parent
 ASSETS = REPO / "src" / "adrr_explorer" / "assets"
-FONTS = ASSETS / "fonts"
+FONTS = REPO / "static" / "fonts"
 TRIPS = REPO / "cache" / "day_trips.json"
 
 NAVY = "#003366"   # EUROCONTROL navy
@@ -136,6 +137,18 @@ def badge() -> str:
             f'<circle cx="50" cy="50" r="46.5" fill="none" stroke="{BLUE}" stroke-width="3"/>')
 
 
+def banner_texture() -> str:
+    """Faint flight paths over a wide Europe, for the step banners' right side."""
+    w, h = 1200, 300
+    place = _frame(380, 1200, -10, 310)
+    random.seed(5)
+    paths = "".join(
+        "<path d=\"M" + " L".join(f"{x:.0f},{y:.0f}" for x, y in (place(*p) for p in t["p"])) + "\"/>"
+        for t in random.sample(_trips(), 900))
+    return svg(w, h, f'<g fill="none" stroke="{PALE}" stroke-width="0.9" stroke-opacity="0.28" '
+                     f'stroke-linecap="round">{paths}</g>')
+
+
 def eurocontrol(dark: bool) -> str:
     """The official logo's drawing, without its background square or shadow filter."""
     src = (ASSETS / "eurocontrol-logo.svg").read_text()
@@ -166,6 +179,7 @@ def main() -> None:
         (ASSETS / f"adrr-lockup-{name}.svg").write_text(lockup(dark))
         (ASSETS / f"adrr-lockup-small-{name}.svg").write_text(lockup(dark, small=True))
     (ASSETS / "adrr-mark.svg").write_text(svg(100, 100, badge()))
+    (REPO / "static" / "banner-flights.svg").write_text(banner_texture())
     print("written:", ", ".join(sorted(p.name for p in ASSETS.glob("adrr-*.svg"))))
 
 

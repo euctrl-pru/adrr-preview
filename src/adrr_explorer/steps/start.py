@@ -35,7 +35,7 @@ def render() -> None:
 
     st.subheader("Four families of files")
     for col, (title, keys, text) in zip(st.columns(4), _FAMILIES):
-        col.markdown(f"<div class='ex-card'><h4>{title}</h4><p>{text}</p>"
+        col.markdown(f"<div class='ex-card tall'><h4>{title}</h4><p>{text}</p>"
                      f"<div class='file'>{keys}</div></div>", unsafe_allow_html=True)
     a, b, _ = st.columns([1, 1, 4])
     with a:

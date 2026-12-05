@@ -14,4 +14,5 @@ def test_lockup_is_outlines_woven_from_flights():
 
 
 def test_font_licence_ships_with_the_fonts():
-    assert (ui.ASSETS / "fonts" / "Inter-LICENSE.txt").exists()
+    from adrr_explorer import config
+    assert (config.STATIC_DIR / "fonts" / "Inter-LICENSE.txt").exists()
