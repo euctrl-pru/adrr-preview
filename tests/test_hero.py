@@ -28,3 +28,16 @@ def test_hero_page_written_once_per_content(tmp_path):
     page = tmp_path / url.rsplit("/", 1)[1]
     assert "TripsLayer" in page.read_text()
     assert hero.publish(TRIPS, tmp_path) == url and len(list(tmp_path.iterdir())) == 1
+
+
+def test_controls_clear_of_map_credit():
+    import re
+    css = re.search(r"\.ctl \{([^}]*)\}", hero.html(TRIPS).replace("{{", "{").replace("}}", "}")).group(1)
+    assert "top:" in css and "bottom:" not in css  # the credit owns the bottom-right corner
+
+
+def test_replay_starts_at_3x():
+    page = hero.html(TRIPS)
+    assert "speed = 3," in page
+    assert '<button data-speed="3" class="on">3×</button>' in page
+    assert '<button data-speed="1">1×</button>' in page

@@ -57,7 +57,7 @@ def html(trips: dict, start_hour: int = 4) -> str:
              gap: 12px; color: #e5e7eb; font-size: 12px; pointer-events: none; }}
   .dot {{ display: inline-block; width: 9px; height: 9px; border-radius: 50%;
           margin-right: 5px; }}
-  .ctl {{ position: absolute; right: 24px; bottom: 14px; display: flex; gap: 6px; }}
+  .ctl {{ position: absolute; right: 24px; top: 96px; display: flex; gap: 6px; }}
   .ctl button {{ background: rgba(255,255,255,.12); color: #fff; font: inherit; font-size: 13px;
                  border: 1px solid rgba(255,255,255,.25); border-radius: 8px;
                  padding: 4px 10px; cursor: pointer; }}
@@ -74,13 +74,13 @@ def html(trips: dict, start_hour: int = 4) -> str:
 <div class="legend">{legend}</div>
 <div class="ctl">
   <button id="play">Pause</button>
-  <button data-speed="1" class="on">1×</button>
-  <button data-speed="3">3×</button>
+  <button data-speed="1">1×</button>
+  <button data-speed="3" class="on">3×</button>
 </div>
 <script>
 const DATA = {payload};
-const DAY = 86400, TRAIL = 2700, BASE = DAY / 75;   // 1×: the day in 75 seconds
-let time = {start_hour} * 3600, speed = 1, playing = true, last = performance.now();
+const DAY = 86400, TRAIL = 2700, BASE = DAY / 75;   // 1×: the day in 75 seconds, 3×: in 25
+let time = {start_hour} * 3600, speed = 3, playing = true, last = performance.now();
 const starts = DATA.trips.map(d => d.t[0]), ends = DATA.trips.map(d => d.t[d.t.length - 1]);
 
 const map = new maplibregl.Map({{
