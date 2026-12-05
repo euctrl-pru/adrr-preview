@@ -50,3 +50,8 @@ def test_replay_has_a_fullscreen_button():
 
 def test_replay_has_a_phone_layout():
     assert "@media (max-width: 640px)" in hero.html(TRIPS)
+
+
+def test_replay_shows_the_adrr_logo():
+    page = hero.html(TRIPS)
+    assert 'id="logo"' in page and "data:image/png;base64," in page

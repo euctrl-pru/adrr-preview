@@ -22,6 +22,16 @@ def _rgb(hex_colour: str):
     return [int(h[i:i + 2], 16) for i in (0, 2, 4)]
 
 
+#: The EUROCONTROL | ADRR logo, on a white panel over the dark map: the woven
+#: navy letters and EUROCONTROL's colours need a light ground to read.
+LOGO = Path(__file__).resolve().parent / "assets" / "adrr-lockup-small-light.png"
+
+
+def _logo_uri() -> str:
+    import base64
+    return "data:image/png;base64," + base64.b64encode(LOGO.read_bytes()).decode()
+
+
 def html(trips: dict, start_hour: int = 4) -> str:
     """The replay page for *trips* (see `data.day_trips`)."""
     day = dt.date.fromisoformat(trips["day"])
@@ -41,6 +51,9 @@ def html(trips: dict, start_hour: int = 4) -> str:
   html, body {{ margin: 0; height: 100%; background: #0b0d1a; overflow: hidden;
                font-family: Inter, system-ui, sans-serif; }}
   #map {{ position: absolute; inset: 0; }}
+  #logo {{ position: absolute; left: 20px; bottom: 42px; height: 40px; padding: 5px 10px;
+           background: rgba(255,255,255,.94); border-radius: 10px; pointer-events: none;
+           box-shadow: 0 2px 10px rgba(0,0,0,.45); }}
   .hud {{ position: absolute; left: 24px; top: 18px; color: #fff; pointer-events: none; }}
   .kicker {{ font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
              color: #9cc9f5; font-weight: 700; }}
@@ -75,10 +88,12 @@ def html(trips: dict, start_hour: int = 4) -> str:
     .ctl {{ left: 12px; right: 12px; top: 108px; }}
     .ctl button {{ font-size: 11px; padding: 4px 9px; }}
     .legend {{ left: 12px; right: 12px; bottom: 34px; gap: 4px 8px; font-size: 10px; }}
+    #logo {{ left: 12px; bottom: 92px; height: 26px; padding: 3px 7px; }}
   }}
 </style></head>
 <body>
 <div id="map"></div>
+<img id="logo" src="{_logo_uri()}" alt="EUROCONTROL ADRR">
 <div class="hud">
   <div class="kicker">A day over Europe · {day:%A} {day.day} {day:%B %Y}</div>
   <div class="clock"><span id="clock">04:00</span><small>UTC</small></div>
