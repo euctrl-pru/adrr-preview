@@ -30,7 +30,7 @@ def render() -> None:
         "Each month is ten files, joined by one key. This tour shows what is in "
         "each and what you can do with it.")
 
-    st.iframe(hero.publish(ui.ask_json("day_trips"), config.STATIC_DIR), height=580)
+    ui.static_frame(hero.publish(ui.ask_json("day_trips"), config.STATIC_DIR), height=580)
 
     st.subheader("Four families of files")
     for col, (title, keys, text) in zip(st.columns(4), _FAMILIES):

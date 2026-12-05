@@ -89,11 +89,21 @@ def test_banner_marks_the_current_step():
     assert html.count("class='ex-dot") == 5
     assert "<h1>Trajectories</h1>" in html and "Every flight has two paths." in html
     assert "ex-dot done" in html and "ex-dot on" in html
-    assert "href='/flights' target='_self'" in html and "href='/' target='_self'" in html
+    # Relative: on Streamlit Cloud the app runs under /~/+/.
+    assert "href='flights' target='_self'" in html and "href='./' target='_self'" in html
+    assert "href='/" not in html
 
 
 def test_banner_links_keep_presenter_mode(monkeypatch):
     from adrr_explorer import ui
     monkeypatch.setattr(ui, "presenting", lambda: True)
     html = ui.banner_html("flights", "lead")
-    assert "href='/trajectories?present' target='_self'" in html and "href='/?present'" in html
+    assert "href='trajectories?present' target='_self'" in html and "href='./?present'" in html
+
+
+
+def test_static_page_frame_resolves_inside_the_app():
+    from adrr_explorer import ui
+    page = ui.static_frame_html("app/static/hero-x.html")
+    assert "app/static/hero-x.html" in page and "/app/static" not in page
+    assert "location.replace" in page and "document.baseURI" in page

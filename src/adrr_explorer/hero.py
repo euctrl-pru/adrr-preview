@@ -175,4 +175,4 @@ def publish(trips: dict, static_dir: Path) -> str:
         tmp = target.with_suffix(".part")
         tmp.write_text(page)
         tmp.replace(target)
-    return f"/app/static/{name}"
+    return f"app/static/{name}"

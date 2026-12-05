@@ -41,3 +41,9 @@ def test_banner_has_a_phone_layout():
     css = style.page_css()
     phone = css[css.index("@media (max-width: 640px)"):]
     assert ".ex-banner" in phone and ".ex-dot" in phone
+
+
+
+def test_static_files_are_addressed_relative_to_the_app():
+    css = style.page_css()
+    assert "url('app/static/" in css and "url('/app" not in css

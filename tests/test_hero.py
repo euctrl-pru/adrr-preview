@@ -24,7 +24,7 @@ def test_hero_colours_follow_segments():
 
 def test_hero_page_written_once_per_content(tmp_path):
     url = hero.publish(TRIPS, tmp_path)
-    assert url.startswith("/app/static/hero-") and url.endswith(".html")
+    assert url.startswith("app/static/hero-") and url.endswith(".html")
     page = tmp_path / url.rsplit("/", 1)[1]
     assert "TripsLayer" in page.read_text()
     assert hero.publish(TRIPS, tmp_path) == url and len(list(tmp_path.iterdir())) == 1

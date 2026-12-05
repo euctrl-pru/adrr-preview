@@ -23,7 +23,8 @@ TINT = "#eef5fd"    # a wash of the blue, for boxes
 ACCENT = BLUE       # single-series charts, the flown path, highlights
 HEADING = "Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif"
 #: The banner's texture: real flown paths, drawn by scripts/make_logo.py.
-BANNER_TEXTURE = "/app/static/banner-flights.svg"
+#: Relative to the app: on Streamlit Cloud the app runs under /~/+/.
+BANNER_TEXTURE = "app/static/banner-flights.svg"
 FILED = "#9ca3af"
 ACTUAL = ACCENT
 NEUTRAL = "#7a7f87"
