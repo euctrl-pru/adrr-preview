@@ -207,11 +207,20 @@ ORDER BY t.ectrl_id, t.seq
 for _t in ("points_actual", "points_filed", "firs_actual", "auas_actual"):
     SQL[f"sample_{_t}"] = _whole_flights(_t)
 
-SQL["traffic_density"] = """
-SELECT floor(lat * 2) / 2 AS lat_bin, floor(lon * 2) / 2 AS lon_bin, count(*) AS points
-FROM points_actual
-WHERE fl >= 100 AND lat BETWEEN 25 AND 72 AND lon BETWEEN -30 AND 45
-GROUP BY ALL
+#: H3 resolution for the traffic map: hexagons of about 1,770 km² (edge ≈ 26 km).
+H3_RES = 4
+
+SQL["traffic_h3"] = f"""
+-- needs DuckDB's community h3 extension: INSTALL h3 FROM community; LOAD h3;
+WITH cells AS (
+  SELECT h3_latlng_to_cell(lat, lon, {H3_RES}) AS h3, count(*) AS points
+  FROM points_actual
+  WHERE fl >= 100 AND lat BETWEEN 25 AND 72 AND lon BETWEEN -30 AND 45
+  GROUP BY h3
+)
+SELECT h3_h3_to_string(h3) AS cell, points, h3_cell_to_boundary_wkt(h3) AS boundary
+FROM cells
+ORDER BY points DESC
 """
 
 SQL["path_length_diff"] = f"""
@@ -360,6 +369,14 @@ def register_sql_answers() -> None:
 
 
 register_sql_answers()
+
+
+def _traffic_h3(con: duckdb.DuckDBPyConnection) -> Result:
+    con.execute("INSTALL h3 FROM community; LOAD h3;")
+    return answer(con, SQL["traffic_h3"])
+
+
+ANSWERS["traffic_h3"] = _traffic_h3
 
 
 def per_flight(con: duckdb.DuckDBPyConnection, ectrl_id: int) -> Dict[str, Result]:

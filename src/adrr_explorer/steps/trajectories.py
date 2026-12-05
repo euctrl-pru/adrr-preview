@@ -49,13 +49,15 @@ def render() -> None:
     st.header("What trajectories answer")
 
     ui.question("Where is the traffic?")
-    dens = ui.ask("traffic_density")
+    dens = ui.ask("traffic_h3")
     st.markdown(f"Every flown point above FL100 in the month: "
                 f"**{ui.number(dens.frame['points'].sum())} points**, counted in "
-                "half-degree cells.")
-    ui.chart(charts.density_map(dens.frame), dens, "density",
-             "Shaded on a log scale, so quiet airspace still shows. The darkest band "
-             "runs from the UK across central Europe to Turkey.")
+                f"**{ui.number(len(dens.frame))} H3 hexagons** of about 1,770 km² each.")
+    ui.chart(charts.h3_map(dens.frame), dens, "density",
+             "H3 is Uber's hexagonal grid: every cell has the same shape and nearly "
+             "the same area, so counts compare fairly across the map. Shaded on a log "
+             "scale; the darkest band runs from the UK across central Europe to Turkey, "
+             "and the closed airspace over Ukraine and Belarus stands out empty.")
 
     ui.question("Do flights fly the path they filed?")
     diff = ui.ask("path_length_diff")

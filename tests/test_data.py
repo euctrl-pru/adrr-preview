@@ -66,9 +66,11 @@ def test_samples_are_whole_flights(con):
             assert list(g.seq) == list(range(g.seq.min(), g.seq.max() + 1))
 
 
-def test_traffic_density_above_fl100(con):
-    f = data.ANSWERS["traffic_density"](con).frame
+def test_traffic_h3_above_fl100(con):
+    f = data.ANSWERS["traffic_h3"](con).frame
     assert f.points.sum() == 5  # flight 1: FL200, 370, 200; flight 2: FL350, 300
+    assert f.boundary.str.startswith("POLYGON").all()
+    assert f.cell.str.len().eq(15).all()
 
 
 def test_path_length_diff(con):

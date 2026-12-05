@@ -62,10 +62,13 @@ def test_fir_outlines_filters_layer():
     assert list(fig.data[0].locations) == ["LFFFUIR"]
 
 
-def test_density_map_draws_cells():
-    f = pd.DataFrame(dict(lat_bin=[50.0, 50.5], lon_bin=[4.0, 4.5], points=[10, 1000]))
-    fig = charts.density_map(f)
-    assert fig.data[0].type == "scattermap"
+def test_h3_map_one_feature_per_cell():
+    f = pd.DataFrame(dict(cell=["841fa45ffffffff"], points=[100],
+                          boundary=["POLYGON ((4.1 50.1, 4.3 50.2, 4.2 50.4, 4.1 50.1))"]))
+    fig = charts.h3_map(f)
+    assert fig.data[0].type == "choroplethmap" and list(fig.data[0].locations) == ["841fa45ffffffff"]
+    ring = fig.data[0].geojson["features"][0]["geometry"]["coordinates"][0]
+    assert ring[0] == [4.1, 50.1] and ring[0] == ring[-1]
 
 
 def test_heat_follows_given_row_order():
