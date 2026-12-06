@@ -44,6 +44,7 @@ def html(trips: dict, start_hour: int = 4) -> str:
         for s, (r, g, b) in zip(trips["segments"], colours))
     return f"""<!doctype html>
 <html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="{_DECK}"></script>
 <script src="{_MAPLIBRE}.js"></script>
 <link href="{_MAPLIBRE}.css" rel="stylesheet">
@@ -89,6 +90,22 @@ def html(trips: dict, start_hour: int = 4) -> str:
     .ctl button {{ font-size: 11px; padding: 4px 9px; }}
     .legend {{ left: 12px; right: 12px; bottom: 34px; gap: 4px 8px; font-size: 10px; }}
     #logo {{ left: 12px; bottom: 92px; height: 26px; padding: 3px 7px; }}
+  }}
+  /* Phones held sideways (also full screen): a compact layout. Never matches the
+     desktop page, whose frame is 580 px tall. */
+  @media (max-height: 480px) {{
+    .hud {{ left: 14px; top: 8px; }}
+    .kicker {{ font-size: 9px; letter-spacing: .1em; }}
+    .clock {{ font-size: 30px; }}
+    .clock small {{ font-size: 11px; }}
+    .sub {{ font-size: 10.5px; max-width: 55%; }}
+    .count {{ right: 14px; top: 8px; }}
+    .count .n {{ font-size: 22px; }}
+    .count .l {{ font-size: 10px; }}
+    .ctl {{ right: 14px; top: 62px; }}
+    .ctl button {{ font-size: 11px; padding: 3px 8px; }}
+    .legend {{ left: 14px; right: 210px; bottom: 8px; gap: 3px 8px; font-size: 10px; }}
+    #logo {{ left: 14px; bottom: 48px; height: 26px; padding: 3px 7px; }}
   }}
 </style></head>
 <body>
@@ -149,14 +166,22 @@ document.getElementById('play').onclick = e => {{
 // Full screen: the frame allows it. Should a browser refuse, open the page in
 // its own tab instead.
 const fullBtn = document.getElementById('full');
+// iPhones have no full screen for pages: there the button opens the replay in a
+// tab of its own, and in that tab, where it can do nothing more, it is hidden.
+const root = document.documentElement;
+const goFull = root.requestFullscreen || root.webkitRequestFullscreen;
+const framed = window.self !== window.top;
+if (!goFull && !framed) fullBtn.style.display = 'none';
 fullBtn.onclick = () => {{
-  if (document.fullscreenElement) {{ document.exitFullscreen(); return; }}
-  const el = document.documentElement;
-  if (el.requestFullscreen) el.requestFullscreen().catch(() => window.open(location.href, '_blank'));
-  else window.open(location.href, '_blank');
+  const fullEl = document.fullscreenElement || document.webkitFullscreenElement;
+  if (fullEl) {{ (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }}
+  if (!goFull) {{ window.open(location.href, '_blank'); return; }}
+  const asked = goFull.call(root);
+  if (asked && asked.catch) asked.catch(() => window.open(location.href, '_blank'));
 }};
+document.addEventListener('webkitfullscreenchange', () => {{ fullBtn.textContent = fullLabel(); }});
 const narrow = () => innerWidth <= 640;
-const fullLabel = () => document.fullscreenElement ? (narrow() ? 'Exit' : 'Exit full screen')
+const fullLabel = () => (document.fullscreenElement || document.webkitFullscreenElement) ? (narrow() ? 'Exit' : 'Exit full screen')
                                                     : (narrow() ? '⛶' : '⛶ Full screen');
 fullBtn.textContent = fullLabel();
 document.addEventListener('fullscreenchange', () => {{ fullBtn.textContent = fullLabel(); }});

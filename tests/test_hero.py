@@ -55,3 +55,11 @@ def test_replay_has_a_phone_layout():
 def test_replay_shows_the_adrr_logo():
     page = hero.html(TRIPS)
     assert 'id="logo"' in page and "data:image/png;base64," in page
+
+
+def test_replay_works_full_screen_on_phones():
+    page = hero.html(TRIPS)
+    assert '<meta name="viewport" content="width=device-width, initial-scale=1">' in page
+    assert "@media (max-height: 480px)" in page
+    assert "webkitRequestFullscreen" in page
+    assert "window.self !== window.top" in page
