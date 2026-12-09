@@ -40,8 +40,9 @@ def html(trips: dict, start_hour: int = 4) -> str:
                           "segments": trips["segments"], "every": trips["every"]})
     payload = payload.replace("</", "<\\/")
     legend = "".join(
-        f"<span><i class='dot' style='background:rgb({r},{g},{b})'></i>{_esc(s)}</span>"
-        for s, (r, g, b) in zip(trips["segments"], colours))
+        f"<button class='seg on' data-s='{i}' title='Show or hide {_esc(s)}'>"
+        f"<i class='dot' style='background:rgb({r},{g},{b})'></i>{_esc(s)}</button>"
+        for i, (s, (r, g, b)) in enumerate(zip(trips["segments"], colours)))
     return f"""<!doctype html>
 <html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -68,7 +69,12 @@ def html(trips: dict, start_hour: int = 4) -> str:
                line-height: 1.05; }}
   .count .l {{ font-size: 13px; opacity: .75; }}
   .legend {{ position: absolute; left: 24px; bottom: 16px; display: flex; flex-wrap: wrap;
-             gap: 12px; color: #e5e7eb; font-size: 12px; pointer-events: none; }}
+             gap: 12px; color: #e5e7eb; font-size: 12px; }}
+  /* Each segment is a switch: click to hide or show its flights. */
+  .seg {{ background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit;
+          cursor: pointer; display: inline-flex; align-items: center; }}
+  .seg:not(.on) {{ opacity: .4; text-decoration: line-through; }}
+  .seg:hover {{ color: #fff; }}
   .dot {{ display: inline-block; width: 9px; height: 9px; border-radius: 50%;
           margin-right: 5px; }}
   .ctl {{ position: absolute; right: 24px; top: 96px; display: flex; gap: 6px; }}
@@ -128,7 +134,14 @@ def html(trips: dict, start_hour: int = 4) -> str:
 const DATA = {payload};
 const DAY = 86400, TRAIL = 2700, BASE = DAY / 75;   // 1×: the day in 75 seconds, 3×: in 25
 let time = {start_hour} * 3600, speed = 3, playing = true, last = performance.now();
-const starts = DATA.trips.map(d => d.t[0]), ends = DATA.trips.map(d => d.t[d.t.length - 1]);
+// The market segments shown; the legend switches them on and off.
+const shown = new Set(DATA.segments.map((_, i) => i));
+let trips = DATA.trips, starts = [], ends = [];
+function pick() {{
+  trips = DATA.trips.filter(d => shown.has(d.s));
+  starts = trips.map(d => d.t[0]); ends = trips.map(d => d.t[d.t.length - 1]);
+}}
+pick();
 
 const map = new maplibregl.Map({{
   container: 'map', style: '{_BASEMAP}', center: [13, 47.5], zoom: innerWidth <= 640 ? 2.6 : 3.6,
@@ -139,7 +152,7 @@ map.addControl(deckgl);
 
 function layer() {{
   return new deck.TripsLayer({{
-    id: 'trips', data: DATA.trips, getPath: d => d.p, getTimestamps: d => d.t,
+    id: 'trips', data: trips, getPath: d => d.p, getTimestamps: d => d.t,
     getColor: d => DATA.colours[d.s], opacity: 0.9, widthMinPixels: 2,
     capRounded: true, jointRounded: true, fadeTrail: true,
     trailLength: TRAIL, currentTime: time
@@ -186,6 +199,12 @@ const fullLabel = () => (document.fullscreenElement || document.webkitFullscreen
 fullBtn.textContent = fullLabel();
 document.addEventListener('fullscreenchange', () => {{ fullBtn.textContent = fullLabel(); }});
 window.addEventListener('resize', () => {{ fullBtn.textContent = fullLabel(); }});
+document.querySelectorAll('.seg').forEach(b => b.onclick = () => {{
+  const s = +b.dataset.s;
+  shown.has(s) ? shown.delete(s) : shown.add(s);
+  b.classList.toggle('on', shown.has(s));
+  pick();
+}});
 document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => {{
   speed = +b.dataset.speed;
   document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b));

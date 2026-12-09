@@ -63,3 +63,10 @@ def test_replay_works_full_screen_on_phones():
     assert "@media (max-height: 480px)" in page
     assert "webkitRequestFullscreen" in page
     assert "window.self !== window.top" in page
+
+
+def test_segments_can_be_switched_on_and_off():
+    page = hero.html(TRIPS)
+    assert page.count("<button class='seg on' data-s=") == len(TRIPS["segments"])
+    assert "shown.has(d.s)" in page                     # the layer draws only shown segments
+    assert ".legend {" in page and "pointer-events: none" not in page.split(".legend {")[1].split("}")[0]
