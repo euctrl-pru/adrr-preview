@@ -130,15 +130,17 @@ def html(trips: dict, start_hour: int = 4) -> str:
 <div class="legend">{legend}</div>
 <div class="ctl">
   <button id="play">Pause</button>
-  <button data-speed="1">1×</button>
-  <button data-speed="2" class="on">2×</button>
-  <button data-speed="3">3×</button>
+  <button data-speed="10" title="10 minutes of the day per second">10×</button>
+  <button data-speed="20" class="on" title="20 minutes of the day per second">20×</button>
+  <button data-speed="30" title="30 minutes of the day per second">30×</button>
   <button id="full" title="Full screen (Esc to leave)">⛶ Full screen</button>
 </div>
 <script>
 const DATA = {payload};
-const DAY = 86400, TRAIL = 1500, BASE = DAY / 150;  // a 25-minute tail; 1×: the day in 150 s, 2×: 75 s, 3×: 50 s
-let time = {start_hour} * 3600, speed = 2, playing = true, last = performance.now();
+// Speed N×: N minutes of the day per second (10×: the day in 2 min 24 s,
+// 20×: 1 min 12 s, 30×: 48 s). A 25-minute tail.
+const DAY = 86400, TRAIL = 1500, BASE = 60;
+let time = {start_hour} * 3600, speed = 20, playing = true, last = performance.now();
 // The market segments shown; the legend switches them on and off.
 const shown = new Set(DATA.segments.map((_, i) => i));
 let trips = DATA.trips, starts = [], ends = [];

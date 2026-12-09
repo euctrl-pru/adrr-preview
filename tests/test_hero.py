@@ -36,14 +36,13 @@ def test_controls_clear_of_map_credit():
     assert "top:" in css and "bottom:" not in css  # the credit owns the bottom-right corner
 
 
-def test_replay_starts_at_2x():
+def test_replay_speeds_are_minutes_of_the_day_per_second():
     page = hero.html(TRIPS)
-    assert "speed = 2," in page
-    assert '<button data-speed="1">1×</button>' in page
-    assert '<button data-speed="2" class="on">2×</button>' in page
-    assert '<button data-speed="3">3×</button>' in page
-    # 1× is the old half speed: the whole day in 150 seconds.
-    assert "BASE = DAY / 150" in page
+    assert "speed = 20," in page
+    assert "<button data-speed=\"10\" title=\"10 minutes of the day per second\">10×</button>" in page
+    assert "<button data-speed=\"20\" class=\"on\" title=\"20 minutes of the day per second\">20×</button>" in page
+    assert "<button data-speed=\"30\" title=\"30 minutes of the day per second\">30×</button>" in page
+    assert "BASE = 60" in page   # one minute of the day per second, times the speed
 
 
 def test_replay_has_a_fullscreen_button():
