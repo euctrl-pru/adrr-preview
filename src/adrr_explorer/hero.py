@@ -136,7 +136,7 @@ def html(trips: dict, start_hour: int = 4) -> str:
 </div>
 <script>
 const DATA = {payload};
-const DAY = 86400, TRAIL = 2700, BASE = DAY / 75;   // 1×: the day in 75 seconds, 3×: in 25
+const DAY = 86400, TRAIL = 1500, BASE = DAY / 75;   // a 25-minute tail; 1×: the day in 75 s, 3×: in 25 s
 let time = {start_hour} * 3600, speed = 3, playing = true, last = performance.now();
 // The market segments shown; the legend switches them on and off.
 const shown = new Set(DATA.segments.map((_, i) => i));
@@ -164,7 +164,9 @@ map.on('load', () => {{
 function layer() {{
   return new deck.TripsLayer({{
     id: 'trips', beforeId: labelsFrom, data: trips, getPath: d => d.p, getTimestamps: d => d.t,
-    getColor: d => DATA.colours[d.s], opacity: 0.9, widthMinPixels: 2,
+    // Thin, see-through comets: with every flight drawn, the busy corridors
+    // build up their colour without turning into a solid tangle.
+    getColor: d => DATA.colours[d.s], opacity: 0.6, widthMinPixels: 1.2,
     capRounded: true, jointRounded: true, fadeTrail: true,
     trailLength: TRAIL, currentTime: time
   }});

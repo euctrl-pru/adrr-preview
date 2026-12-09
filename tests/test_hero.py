@@ -91,3 +91,9 @@ def test_texts_say_every_flight_when_all_are_drawn():
 def test_texts_say_a_sample_when_some_are_drawn():
     page = hero.html(dict(TRIPS, every=6))
     assert "one in 6 drawn" in page and "flights in the air (estimate)" in page
+
+
+def test_flights_are_thin_comets_that_keep_their_colour():
+    page = hero.html(TRIPS)
+    assert "TRAIL = 1500" in page                      # a 25-minute tail
+    assert "blendColorDstFactor: 'one'" not in page    # additive glow burnt the hubs to white
