@@ -75,3 +75,8 @@ def test_segments_can_be_switched_on_and_off():
 def test_flights_are_drawn_below_the_map_labels():
     page = hero.html(TRIPS)
     assert "interleaved: true" in page and "beforeId: labelsFrom" in page
+
+
+def test_double_click_shows_only_that_segment():
+    page = hero.html(TRIPS)
+    assert "b.ondblclick" in page and "solo(" in page

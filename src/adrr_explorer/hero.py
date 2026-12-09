@@ -40,7 +40,7 @@ def html(trips: dict, start_hour: int = 4) -> str:
                           "segments": trips["segments"], "every": trips["every"]})
     payload = payload.replace("</", "<\\/")
     legend = "".join(
-        f"<button class='seg on' data-s='{i}' title='Show or hide {_esc(s)}'>"
+        f"<button class='seg on' data-s='{i}'>"
         f"<i class='dot' style='background:rgb({r},{g},{b})'></i>{_esc(s)}</button>"
         for i, (s, (r, g, b)) in enumerate(zip(trips["segments"], colours)))
     return f"""<!doctype html>
@@ -206,11 +206,22 @@ const fullLabel = () => (document.fullscreenElement || document.webkitFullscreen
 fullBtn.textContent = fullLabel();
 document.addEventListener('fullscreenchange', () => {{ fullBtn.textContent = fullLabel(); }});
 window.addEventListener('resize', () => {{ fullBtn.textContent = fullLabel(); }});
-document.querySelectorAll('.seg').forEach(b => b.onclick = () => {{
-  const s = +b.dataset.s;
-  shown.has(s) ? shown.delete(s) : shown.add(s);
-  b.classList.toggle('on', shown.has(s));
+function showSegments() {{
+  document.querySelectorAll('.seg').forEach(x => x.classList.toggle('on', shown.has(+x.dataset.s)));
   pick();
+}}
+// Double click: only that segment; double click it again to show them all.
+// (A double click also fires two clicks, which cancel each other out.)
+function solo(s) {{
+  const alone = shown.size === 1 && shown.has(s);
+  shown.clear();
+  if (alone) DATA.segments.forEach((_, i) => shown.add(i)); else shown.add(s);
+  showSegments();
+}}
+document.querySelectorAll('.seg').forEach(b => {{
+  b.onclick = () => {{ const s = +b.dataset.s; shown.has(s) ? shown.delete(s) : shown.add(s); showSegments(); }};
+  b.ondblclick = () => solo(+b.dataset.s);
+  b.title = 'Click to show or hide; double-click to show only this one';
 }});
 document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => {{
   speed = +b.dataset.speed;
