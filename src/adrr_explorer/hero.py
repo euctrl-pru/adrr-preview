@@ -131,13 +131,14 @@ def html(trips: dict, start_hour: int = 4) -> str:
 <div class="ctl">
   <button id="play">Pause</button>
   <button data-speed="1">1×</button>
-  <button data-speed="3" class="on">3×</button>
+  <button data-speed="2" class="on">2×</button>
+  <button data-speed="3">3×</button>
   <button id="full" title="Full screen (Esc to leave)">⛶ Full screen</button>
 </div>
 <script>
 const DATA = {payload};
-const DAY = 86400, TRAIL = 1500, BASE = DAY / 75;   // a 25-minute tail; 1×: the day in 75 s, 3×: in 25 s
-let time = {start_hour} * 3600, speed = 3, playing = true, last = performance.now();
+const DAY = 86400, TRAIL = 1500, BASE = DAY / 150;  // a 25-minute tail; 1×: the day in 150 s, 2×: 75 s, 3×: 50 s
+let time = {start_hour} * 3600, speed = 2, playing = true, last = performance.now();
 // The market segments shown; the legend switches them on and off.
 const shown = new Set(DATA.segments.map((_, i) => i));
 let trips = DATA.trips, starts = [], ends = [];
