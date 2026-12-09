@@ -227,3 +227,8 @@ def test_day_trips_drop_longitude_jumps(month_dir):
         f.write('"1","5","01-09-2025 13:00:00","350","35.5","139.8"\n')  # jumps to Tokyo
     con = files.connect(files.month_files(month_dir.parent, "202509"))
     assert data.day_trips(con, every=1)["trips"] == []
+
+
+def test_day_trips_draws_every_flight_by_default(con):
+    d = data.day_trips(con)
+    assert d["every"] == 1 and len(d["trips"]) == d["flights"] == 1

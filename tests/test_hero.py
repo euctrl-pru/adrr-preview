@@ -80,3 +80,14 @@ def test_flights_are_drawn_below_the_map_labels():
 def test_double_click_shows_only_that_segment():
     page = hero.html(TRIPS)
     assert "b.ondblclick" in page and "solo(" in page
+
+
+def test_texts_say_every_flight_when_all_are_drawn():
+    page = hero.html(dict(TRIPS, every=1))
+    assert "every flight drawn" in page and "one in 1" not in page
+    assert "flights in the air</div>" in page and "(estimate)" not in page
+
+
+def test_texts_say_a_sample_when_some_are_drawn():
+    page = hero.html(dict(TRIPS, every=6))
+    assert "one in 6 drawn" in page and "flights in the air (estimate)" in page

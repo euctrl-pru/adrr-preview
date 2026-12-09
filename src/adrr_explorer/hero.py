@@ -39,6 +39,10 @@ def html(trips: dict, start_hour: int = 4) -> str:
     payload = json.dumps({"trips": trips["trips"], "colours": colours,
                           "segments": trips["segments"], "every": trips["every"]})
     payload = payload.replace("</", "<\\/")
+    # With every flight drawn the count is exact; with a sample it is scaled up.
+    every = int(trips["every"])
+    drawn = "every flight drawn" if every == 1 else f"one in {every} drawn"
+    air_label = "flights in the air" if every == 1 else "flights in the air (estimate)"
     legend = "".join(
         f"<button class='seg on' data-s='{i}'>"
         f"<i class='dot' style='background:rgb({r},{g},{b})'></i>{_esc(s)}</button>"
@@ -120,9 +124,9 @@ def html(trips: dict, start_hour: int = 4) -> str:
 <div class="hud">
   <div class="kicker">A day over Europe · {day:%A} {day.day} {day:%B %Y}</div>
   <div class="clock"><span id="clock">04:00</span><small>UTC</small></div>
-  <div class="sub">{trips['flights']:,} flights that day · one in {trips['every']} drawn, from Flight Points Actual</div>
+  <div class="sub">{trips['flights']:,} flights that day · {drawn}, from Flight Points Actual</div>
 </div>
-<div class="count"><div class="n" id="air">0</div><div class="l">flights in the air (estimate)</div></div>
+<div class="count"><div class="n" id="air">0</div><div class="l">{air_label}</div></div>
 <div class="legend">{legend}</div>
 <div class="ctl">
   <button id="play">Pause</button>

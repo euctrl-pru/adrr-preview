@@ -463,7 +463,7 @@ SEGMENTS = ["Mainline", "Lowcost", "Regional Aircraft", "Business Aviation",
             "Charter", "All-Cargo", "Other Types"]
 
 
-def day_trips(con: duckdb.DuckDBPyConnection, every: int = 6) -> dict:
+def day_trips(con: duckdb.DuckDBPyConnection, every: int = 1) -> dict:
     """The busiest day's flown paths, one flight in *every*, for the animated replay.
 
     Each trip: `p` positions [lon, lat] rounded to 3 decimals (~100 m), `t` seconds
