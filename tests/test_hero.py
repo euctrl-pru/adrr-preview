@@ -70,3 +70,8 @@ def test_segments_can_be_switched_on_and_off():
     assert page.count("<button class='seg on' data-s=") == len(TRIPS["segments"])
     assert "shown.has(d.s)" in page                     # the layer draws only shown segments
     assert ".legend {" in page and "pointer-events: none" not in page.split(".legend {")[1].split("}")[0]
+
+
+def test_flights_are_drawn_below_the_map_labels():
+    page = hero.html(TRIPS)
+    assert "interleaved: true" in page and "beforeId: labelsFrom" in page

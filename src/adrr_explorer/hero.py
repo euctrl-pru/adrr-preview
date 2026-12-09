@@ -147,12 +147,19 @@ const map = new maplibregl.Map({{
   container: 'map', style: '{_BASEMAP}', center: [13, 47.5], zoom: innerWidth <= 640 ? 2.6 : 3.6,
   pitch: 30, bearing: 0, attributionControl: {{compact: true}}
 }});
-const deckgl = new deck.MapboxOverlay({{interleaved: false, layers: []}});
+// The flights are drawn inside the map, under its place names: land, sea and
+// borders below them, labels above; the logo and readouts sit over it all.
+const deckgl = new deck.MapboxOverlay({{interleaved: true, layers: []}});
 map.addControl(deckgl);
+let labelsFrom;   // the first label layer of the basemap; the flights go just below it
+map.on('load', () => {{
+  const first = map.getStyle().layers.find(l => l.type === 'symbol');
+  labelsFrom = first && first.id;
+}});
 
 function layer() {{
   return new deck.TripsLayer({{
-    id: 'trips', data: trips, getPath: d => d.p, getTimestamps: d => d.t,
+    id: 'trips', beforeId: labelsFrom, data: trips, getPath: d => d.p, getTimestamps: d => d.t,
     getColor: d => DATA.colours[d.s], opacity: 0.9, widthMinPixels: 2,
     capRounded: true, jointRounded: true, fadeTrail: true,
     trailLength: TRAIL, currentTime: time
